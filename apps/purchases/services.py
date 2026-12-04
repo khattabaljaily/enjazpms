@@ -63,60 +63,89 @@ def _add_stock(tenant, stock, item, qty, unit_cost, invoice):
         item.save(update_fields=update_fields)
 
 
+# مراجع حركات المخزون التي يُنشئها أمر الشراء: الإدخال عند التأكيد (وعكسه عند
+# الإلغاء) وفروق التعديل بعد التأكيد.
+_PURCHASE_STOCK_REFERENCES = ('purchase_invoice', 'purchase_invoice_edit')
+
+
+def _purchase_stock_net(tenant, invoice):
+    """
+    صافي الكمية التي أدخلها أمر الشراء فعلاً لكل (مخزن، صنف)، محسوباً من سجل
+    حركاته كلها: الإدخال الأصلي + فروق التعديلات + أي عكس سابق.
+    يُرجع {(stock_id, item_id): Decimal}.
+    """
+    net = {}
+    movements = StockMovement.objects.filter(
+        tenant=tenant,
+        reference_type__in=_PURCHASE_STOCK_REFERENCES,
+        reference_id=invoice.id,
+    ).values('stock_id', 'item_id', 'direction', 'quantity')
+    for mv in movements:
+        key = (mv['stock_id'], mv['item_id'])
+        signed = mv['quantity'] if mv['direction'] == 'in' else -mv['quantity']
+        net[key] = net.get(key, Decimal('0')) + signed
+    return net
+
+
+def _fmt_qty(value: Decimal) -> str:
+    normalized = value.normalize()
+    if normalized == normalized.to_integral():
+        return str(normalized.quantize(Decimal('1')))
+    text = format(normalized, 'f')
+    return text.rstrip('0').rstrip('.') if '.' in text else text
+
+
 def _adjust_stock_for_purchase_edit(tenant, invoice, old_lines, new_lines):
-    if not old_lines and not new_lines:
-        return
+    """
+    يطابق مخزون أمر الشراء مع بنوده الجديدة: الهدف لكل (مخزن، صنف) هو كميات
+    البنود الجديدة في مخزن الأمر الحالي، والفرق يُحسب من صافي حركات الأمر
+    الفعلية (لا من البنود القديمة). لذلك:
+      - تغيير مخزن الأمر يُخرج الكمية من المخزن القديم ويُدخلها للجديد.
+      - التعديلات المتتالية لا تتراكم أخطاؤها.
+      - التقليل الذي لا يغطيه رصيد المخزن يُرفض بدل خصم جزء منه بصمت.
+    """
+    from apps.items.models import Item
 
-    old_qty_by_item = {}
-    for line in old_lines:
-        if not _is_stock_tracked_item(line.item):
-            continue
-        qty_base = (line.quantity * (line.unit_factor or Decimal('1'))).quantize(Decimal('0.0001'))
-        old_qty_by_item[line.item_id] = old_qty_by_item.get(line.item_id, Decimal('0')) + qty_base
-
-    new_qty_by_item = {}
+    target = {}
+    items = {}
+    for line in list(old_lines) + list(new_lines):
+        items[line.item_id] = line.item
     for line in new_lines:
         if not _is_stock_tracked_item(line.item):
             continue
         qty_base = (line.quantity * (line.unit_factor or Decimal('1'))).quantize(Decimal('0.0001'))
-        new_qty_by_item[line.item_id] = new_qty_by_item.get(line.item_id, Decimal('0')) + qty_base
+        key = (invoice.stock_id, line.item_id)
+        target[key] = target.get(key, Decimal('0')) + qty_base
 
-    item_lookup = {line.item_id: line.item for line in old_lines + new_lines if getattr(line, 'item_id', None)}
+    current = _purchase_stock_net(tenant, invoice)
 
-    for item_id in sorted(set(old_qty_by_item) | set(new_qty_by_item)):
-        item = item_lookup.get(item_id)
-        if not item:
-            continue
-        old_qty = old_qty_by_item.get(item_id, Decimal('0'))
-        new_qty = new_qty_by_item.get(item_id, Decimal('0'))
+    for key in sorted(set(current) | set(target)):
+        stock_id, item_id = key
+        old_qty = current.get(key, Decimal('0'))
+        new_qty = target.get(key, Decimal('0'))
         delta = new_qty - old_qty
-
         if delta == 0:
             continue
+        item = items.get(item_id) or Item.objects.get(pk=item_id, tenant=tenant)
+        if not _is_stock_tracked_item(item):
+            continue
 
-        sq = _get_stock_qty(tenant, invoice.stock, item)
+        sq = _get_stock_qty(tenant, stock_id, item)
         if delta > 0:
             adjustment = delta
             sq.quantity += adjustment
-            movement_type = 'adjustment_in'
-            direction = 'in'
-            action_label = 'زيادة'
+            movement_type, direction, action_label = 'adjustment_in', 'in', 'زيادة'
         else:
-            adjustment = min(abs(delta), sq.quantity)
-            if adjustment <= 0:
-                continue
+            adjustment = -delta
+            if sq.quantity < adjustment:
+                raise ValueError(
+                    f"لا يمكن تعديل أمر الشراء: كمية «{item.name}» الحالية في المخزن "
+                    f"({_fmt_qty(sq.quantity)}) أقل من الكمية المراد خصمها ({_fmt_qty(adjustment)})."
+                )
             sq.quantity -= adjustment
-            movement_type = 'adjustment_out'
-            direction = 'out'
-            action_label = 'تقليل'
+            movement_type, direction, action_label = 'adjustment_out', 'out', 'تقليل'
 
         sq.save(update_fields=['quantity', 'updated_at'])
-        def _fmt_qty(value: Decimal) -> str:
-            normalized = value.normalize()
-            if normalized == normalized.to_integral():
-                return str(normalized.quantize(Decimal('1')))
-            return format(normalized, 'f').rstrip('0').rstrip('.') if '.' in format(normalized, 'f') else format(normalized, 'f')
-
         note_text = (
             f"تعديل أمر شراء بعد التحرير — {action_label} الكمية "
             f"من {_fmt_qty(old_qty)} إلى {_fmt_qty(new_qty)}"
@@ -125,7 +154,7 @@ def _adjust_stock_for_purchase_edit(tenant, invoice, old_lines, new_lines):
         StockMovement.objects.create(
             tenant=tenant,
             item=item,
-            stock=invoice.stock,
+            stock_id=stock_id,
             movement_type=movement_type,
             direction=direction,
             quantity=adjustment,
@@ -140,38 +169,48 @@ def _adjust_stock_for_purchase_edit(tenant, invoice, old_lines, new_lines):
 
 
 def _reverse_stock_movements(tenant, invoice):
-    movements = StockMovement.objects.filter(
-        tenant=tenant,
-        reference_type='purchase_invoice',
-        reference_id=invoice.id,
-        movement_type='purchase_in',
-        is_reversal=False,
-    ).select_related('item', 'stock')
+    """
+    يُخرج من المخزون صافي ما أدخله أمر الشراء فعلاً لكل (مخزن، صنف): الإدخال
+    الأصلي مع فروق التعديلات. قبل هذا كان يعكس حركة الإدخال الأصلية فقط، فإلغاء
+    أمر زِيدت كميته يترك الزيادة في المخزن، وإلغاء أمر قُلّلت كميته يخصم أكثر
+    مما بقي منه (أو يُرفض).
+    """
+    from apps.items.models import Item
 
-    for mv in movements:
-        if not _is_stock_tracked_item(mv.item):
+    net = _purchase_stock_net(tenant, invoice)
+    for (stock_id, item_id), qty in sorted(net.items()):
+        if qty <= 0:
+            continue
+        item = Item.objects.get(pk=item_id, tenant=tenant)
+        if not _is_stock_tracked_item(item):
             continue
 
-        sq = _get_stock_qty(tenant, mv.stock, mv.item)
-        if sq.quantity < mv.quantity:
+        sq = _get_stock_qty(tenant, stock_id, item)
+        if sq.quantity < qty:
             raise ValueError(
-                f"لا يمكن إلغاء أمر الشراء: كمية «{mv.item.name}» الحالية أقل من الكمية المراد عكسها."
+                f"لا يمكن إلغاء أمر الشراء: كمية «{item.name}» الحالية أقل من الكمية المراد عكسها."
             )
-        sq.quantity -= mv.quantity
+        original = (
+            StockMovement.objects
+            .filter(tenant=tenant, reference_type='purchase_invoice', reference_id=invoice.id,
+                    movement_type='purchase_in', stock_id=stock_id, item_id=item_id)
+            .order_by('-id').first()
+        )
+        sq.quantity -= qty
         sq.save(update_fields=['quantity', 'updated_at'])
         StockMovement.objects.create(
             tenant=tenant,
-            item=mv.item,
-            stock=mv.stock,
+            item=item,
+            stock_id=stock_id,
             movement_type='adjustment_out',
             direction='out',
-            quantity=mv.quantity,
-            unit_cost=mv.unit_cost,
+            quantity=qty,
+            unit_cost=original.unit_cost if original else Decimal('0'),
             balance_after=sq.quantity,
-            reference_type=mv.reference_type,
-            reference_id=mv.reference_id,
+            reference_type='purchase_invoice',
+            reference_id=invoice.id,
             movement_date=timezone.localdate(),
-            notes=f'إلغاء أمر شراء: {mv.notes}' if mv.notes else 'إلغاء أمر شراء',
+            notes=f'إلغاء أمر شراء: {original.notes}' if original and original.notes else 'إلغاء أمر شراء',
             is_reversal=True,
         )
 
