@@ -316,48 +316,82 @@ def _apply_supplier_ledger(tenant, supplier, amount, entry_type, reference_type,
 
 
 def _reverse_supplier_ledger(tenant, reference_type, reference_id):
+    """
+    يُرجع صافي قيود هذا المرجع في SupplierLedger إلى صفر بقيود عكسية (بدلاً من الحذف).
+
+    يُحسب الصافي من كل قيود المرجع — الأصلية والعكسية السابقة معاً — لكل
+    (مورد، نوع قيد)، بالعملة المحلية والعملة الصعبة، ثم يُسجَّل قيد عكسي بسالب
+    الصافي فقط. لذلك لا يُعكس قيد سبق عكسه مرة ثانية (تعديل أمر شراء مؤكد ثم
+    إلغاؤه كان يعكس القيد الأصلي مرتين).
+    """
     from django.db.models import Sum as _Sum
-    entries = SupplierLedger.objects.filter(
+    ref_entries = SupplierLedger.objects.filter(
         tenant=tenant,
         reference_type=reference_type,
         reference_id=reference_id,
-        is_reversal=False,
-    ).select_related('supplier')
-    for entry in entries:
+    )
+    groups = (
+        ref_entries
+        .values('supplier_id', 'entry_type')
+        .annotate(net=_Sum('amount'), hc_net=_Sum('hc_amount'))
+        .order_by('supplier_id', 'entry_type')
+    )
+    for group in groups:
+        net = group['net'] or Decimal('0')
+        hc_net = group['hc_net']
+        if net == 0 and not hc_net:
+            continue
+        source = (
+            ref_entries
+            .filter(supplier_id=group['supplier_id'], entry_type=group['entry_type'], is_reversal=False)
+            .order_by('-id')
+            .first()
+        )
         prev = (
             SupplierLedger.objects
-            .filter(tenant=tenant, supplier=entry.supplier)
+            .filter(tenant=tenant, supplier_id=group['supplier_id'])
             .aggregate(s=_Sum('amount'))['s'] or Decimal('0')
         )
-        reversed_amount = -entry.amount
+        reversed_amount = -net
 
         reversed_hc_amount = None
         hc_run = None
-        if entry.hc_amount is not None:
-            reversed_hc_amount = -entry.hc_amount
+        if hc_net is not None:
+            reversed_hc_amount = -hc_net
             hc_prev = (
                 SupplierLedger.objects
-                .filter(tenant=tenant, supplier=entry.supplier, hc_amount__isnull=False)
+                .filter(tenant=tenant, supplier_id=group['supplier_id'], hc_amount__isnull=False)
                 .aggregate(s=_Sum('hc_amount'))['s'] or Decimal('0')
             )
             hc_run = hc_prev + reversed_hc_amount
 
+        source_notes = source.notes if source else ''
         SupplierLedger.objects.create(
             tenant=tenant,
-            supplier=entry.supplier,
-            entry_type=entry.entry_type,
+            supplier_id=group['supplier_id'],
+            entry_type=group['entry_type'],
             amount=reversed_amount,
             entry_date=timezone.localdate(),
-            reference_type=entry.reference_type,
-            reference_id=entry.reference_id,
+            reference_type=reference_type,
+            reference_id=reference_id,
             running_balance=prev + reversed_amount,
-            notes=f'إلغاء: {entry.notes}' if entry.notes else 'إلغاء قيد',
+            notes=f'إلغاء: {source_notes}' if source_notes else 'إلغاء قيد',
             is_reversal=True,
             hc_amount=reversed_hc_amount,
-            hc_currency=entry.hc_currency or '',
-            hc_exchange_rate=entry.hc_exchange_rate,
+            hc_currency=(source.hc_currency if source else '') or '',
+            hc_exchange_rate=source.hc_exchange_rate if source else None,
             hc_running_balance=hc_run,
         )
+
+
+def _reverse_purchase_invoice_ledger(tenant, invoice):
+    """
+    يعكس كل قيود المورد التي يرحّلها تأكيد أمر الشراء: قيد الأمر نفسه وقيود
+    السداد النقدي/البنكي عند التأكيد (المرجع فيها هو رقم الأمر). قبل هذا كان
+    الإلغاء والتعديل يعكسان قيد الأمر فقط، فيبقى قيد السداد ويظهر رصيد المورد خاطئاً.
+    """
+    for reference_type in ('purchase_invoice', 'purchase_payment_cash', 'purchase_payment_bank'):
+        _reverse_supplier_ledger(tenant, reference_type, invoice.id)
 
 
 def _deduct_stock(tenant, stock, item, qty, unit_cost, reference_type, reference_id, movement_date, notes=''):
@@ -599,7 +633,7 @@ def cancel_purchase_invoice(invoice: PurchaseInvoice, user, reason='') -> Purcha
     tenant = invoice.tenant
     _reverse_stock_movements(tenant, invoice)
     _reverse_payments(tenant, invoice)
-    _reverse_supplier_ledger(tenant, 'purchase_invoice', invoice.id)
+    _reverse_purchase_invoice_ledger(tenant, invoice)
 
     invoice.status = 'cancelled'
     invoice.cancellation_reason = reason
@@ -830,7 +864,7 @@ def edit_confirmed_purchase_invoice(invoice: PurchaseInvoice, header_data: dict,
     old_lines = list(invoice.lines.select_related('item'))
 
     _reverse_payments(tenant, invoice)
-    _reverse_supplier_ledger(tenant, 'purchase_invoice', invoice.id)
+    _reverse_purchase_invoice_ledger(tenant, invoice)
 
     allowed = {
         'supplier', 'stock', 'invoice_date', 'payment_method',

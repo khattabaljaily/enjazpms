@@ -420,7 +420,13 @@ def _reverse_single_payment(tenant, invoice, payment):
         _reverse_agent_ledger(tenant, 'sale_invoice_collection', invoice.id)
 
     if invoice.customer_id:
-        ledger_reference_type = 'customer_payment_bank' if payment.payment_method == 'bank' else 'customer_payment_cash'
+        # نفس ربط طريقة الدفع بنوع المرجع المستخدم في record_customer_payment
+        if payment.payment_method == 'bank':
+            ledger_reference_type = 'customer_payment_bank'
+        elif payment.payment_method == 'insurance':
+            ledger_reference_type = 'customer_payment_insurance'
+        else:
+            ledger_reference_type = 'customer_payment_cash'
         _reverse_customer_ledger(tenant, ledger_reference_type, payment.id)
 
     invoice.paid_amount = max(Decimal('0'), (invoice.paid_amount or Decimal('0')) - payment.amount)
@@ -440,31 +446,53 @@ def _reverse_payments(tenant, invoice):
 
 
 def _reverse_customer_ledger(tenant, reference_type, reference_id):
-    """يُسجّل قيوداً عكسية في CustomerLedger بدلاً من الحذف."""
+    """
+    يُرجع صافي قيود هذا المرجع في CustomerLedger إلى صفر بقيود عكسية (بدلاً من الحذف).
+
+    يُحسب الصافي من كل قيود المرجع — الأصلية والعكسية السابقة معاً — لكل
+    (عميل، نوع قيد)، ثم يُسجَّل قيد عكسي بسالب الصافي فقط. لذلك لا يُعكس قيد
+    سبق عكسه مرة ثانية: تعديل فاتورة مؤكدة (عكس ثم إعادة ترحيل) ثم إلغاؤها كان
+    يعكس قيد الفاتورة الأصلي مرتين فيظهر رصيد العميل سالباً بقيمة الفاتورة.
+    """
     from django.db.models import Sum as _Sum
-    entries = CustomerLedger.objects.filter(
+    ref_entries = CustomerLedger.objects.filter(
         tenant=tenant,
         reference_type=reference_type,
         reference_id=reference_id,
-        is_reversal=False,
-    ).select_related('customer')
-    for entry in entries:
+    )
+    groups = (
+        ref_entries
+        .values('customer_id', 'entry_type')
+        .annotate(net=_Sum('amount'))
+        .order_by('customer_id', 'entry_type')
+    )
+    for group in groups:
+        net = group['net'] or Decimal('0')
+        if net == 0:
+            continue
+        source = (
+            ref_entries
+            .filter(customer_id=group['customer_id'], entry_type=group['entry_type'], is_reversal=False)
+            .order_by('-id')
+            .first()
+        )
         prev = (
             CustomerLedger.objects
-            .filter(tenant=tenant, customer=entry.customer)
+            .filter(tenant=tenant, customer_id=group['customer_id'])
             .aggregate(s=_Sum('amount'))['s'] or Decimal('0')
         )
-        reversed_amount = -entry.amount
+        reversed_amount = -net
+        source_notes = source.notes if source else ''
         CustomerLedger.objects.create(
             tenant=tenant,
-            customer=entry.customer,
-            entry_type=entry.entry_type,
+            customer_id=group['customer_id'],
+            entry_type=group['entry_type'],
             amount=reversed_amount,
             entry_date=timezone.localdate(),
-            reference_type=entry.reference_type,
-            reference_id=entry.reference_id,
+            reference_type=reference_type,
+            reference_id=reference_id,
             running_balance=prev + reversed_amount,
-            notes=f'إلغاء: {entry.notes}' if entry.notes else 'إلغاء قيد',
+            notes=f'إلغاء: {source_notes}' if source_notes else 'إلغاء قيد',
             is_reversal=True,
         )
 
