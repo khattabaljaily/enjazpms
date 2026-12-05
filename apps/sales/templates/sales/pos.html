@@ -480,8 +480,8 @@ function renderGrid(items) {
         if (!item.is_service && item.available_qty !== null) {
             const q = item.available_qty;
             const cls = q <= 0 ? '' : q <= 3 ? 'very-low' : q <= 10 ? 'low' : '';
-            const label = q <= 0 ? 'نفد' : `متاح: ${q}`;
-            qtyBadge = `<div class="pos-item-qty${cls ? ' ' + cls : ''}">${label}</div>`;
+            // النافد تعلَّم عليه شارة واحدة أعلى البطاقة (KT-44: كانت «نفد» تتكرر أسفلها)
+            if (q > 0) qtyBadge = `<div class="pos-item-qty${cls ? ' ' + cls : ''}">متاح: ${q}</div>`;
         }
 
         const oosClickable = oos && (CAP.hasItemAlternatives || CAP.hasBranchStockLookup);
@@ -502,7 +502,7 @@ function renderGrid(items) {
             <div class="pos-item-name">${escHtml(item.name)}</div>
             <div class="pos-item-price">${fmt(item.selling_price)}</div>
             ${qtyBadge}
-            ${oos ? '<div class="pos-item-oos">نفد المخزون</div>' : ''}
+            ${oos ? '<div class="pos-item-oos"><span class="pos-item-oos-badge">نفد المخزون</span></div>' : ''}
         </div>`;
     }).join('');
 

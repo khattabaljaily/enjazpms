@@ -394,17 +394,27 @@ select.pos-insurance-input {
 .pos-item-qty.low  { color: var(--warning); font-weight: 700; }
 .pos-item-qty.very-low { color: var(--danger); font-weight: 700; }
 
+/* KT-44: الطبقة تعتّم البطاقة، والعبارة شارة أعلاها لا في وسطها حيث اسم الصنف فتتراكب معه */
 .pos-item-oos {
     position: absolute;
     inset: 0;
     background: rgba(0,0,0,.42);
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
-    color: #fff;
-    font-size: .75rem;
-    font-weight: 700;
+    padding-top: .45rem;
     border-radius: 14px;
+    pointer-events: none;
+}
+.pos-item-oos-badge {
+    background: #dc2626;
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 700;
+    line-height: 1.4;
+    padding: .1rem .55rem;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.25);
 }
 
 .pos-empty {
