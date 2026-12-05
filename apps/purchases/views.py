@@ -397,7 +397,9 @@ def _process_order_post(request, tenant, invoice):
     try:
         cash_amount = Decimal(str(header.get('cash_amount') or 0))
         bank_amount = Decimal(str(header.get('bank_amount') or 0))
-    except (InvalidOperation, TypeError):
+        if not (cash_amount.is_finite() and bank_amount.is_finite()):   # NaN كان يعطي 500 (KT-22، المراجع الثاني)
+            raise InvalidOperation
+    except (InvalidOperation, TypeError, ValueError):
         return _json_error('قيم الدفع غير صالحة')
 
     if cash_amount < 0 or bank_amount < 0:
@@ -1895,6 +1897,15 @@ def rfq_receive_ajax(request, pk):
             data = {}
 
         prices = data.get('prices', {})  # {line_id: quoted_price}
+        # المراجع الثاني (B5): السعر المعروض سالباً أو غير رقمي كان يُحفظ ثم يدخل أمر الشراء فالمخزون بتكلفة سالبة
+        for price_val in (prices.values() if isinstance(prices, dict) else []):
+            try:
+                _p = Decimal(str(price_val or '0'))
+            except (InvalidOperation, ValueError):
+                _p = None
+            if _p is None or not _p.is_finite() or _p < 0:
+                return JsonResponse({'success': False, 'message': 'سعر عرض المورد يجب أن يكون رقماً لا يقل عن الصفر.'},
+                                    status=400, json_dumps_params={'ensure_ascii': False})
         with transaction.atomic():
             for line_id, price_val in prices.items():
                 try:

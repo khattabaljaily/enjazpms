@@ -83,3 +83,29 @@ class SupplierAndExpenseAmountTests(TenantTestCase):
             'category_id': cat.pk, 'amount': '1e20', 'payment_method': 'cash', 'description': 'x',
             'expense_date': '2026-12-05'}), content_type='application/json')
         self.assertEqual(resp.status_code, 400)
+
+
+class PurchaseServiceGuardTests(PurchaseInputGuardTests):
+    """المراجع الثاني: (B5) الحرس كان في شاشة أمر الشراء وحدها، فمسودة بتكلفة سالبة (من تحويل عرض سعر مورد)
+    تُؤكَّد ويدخل الصنف بتكلفة سالبة؛ و(KT-22) «NaN» في مبلغ رأس الأمر يعطي 500."""
+
+    def test_service_refuses_negative_cost_draft(self):
+        from apps.purchases.models import PurchaseInvoiceLine
+        from apps.purchases.services import confirm_purchase_invoice
+        resp = self.post({'quantity': 2, 'unit_cost': '10'}, header={'payment_method': 'credit'})
+        inv = PurchaseInvoice.objects.filter(tenant=self.tenant).latest('pk')
+        inv.status = 'draft'
+        inv.save(update_fields=['status'])
+        PurchaseInvoiceLine.objects.filter(invoice=inv).update(unit_cost=Decimal('-10'))
+        before = self.state()
+        with self.assertRaises(ValueError):
+            confirm_purchase_invoice(inv, self.user, reapply_stock=True)
+        self.assertEqual(before, self.state())
+
+    def test_nan_header_amount_is_400(self):
+        self.client.raise_request_exception = False
+        before = self.state()
+        for bad in ('NaN', 'Infinity'):
+            resp = self.post(header={'payment_method': 'mixed', 'cash_amount': bad, 'bank_amount': '0'})
+            self.assertEqual(resp.status_code, 400, (bad, resp.content[:150]))
+        self.assertEqual(before, self.state())

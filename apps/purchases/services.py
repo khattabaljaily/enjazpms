@@ -472,6 +472,14 @@ def confirm_purchase_invoice(invoice: PurchaseInvoice, user, reapply_stock=True)
     if not lines:
         raise ValueError('لا يمكن تأكيد أمر شراء فارغ.')
 
+    # الحرس نفسه الذي تمر به شاشة أمر الشراء، هنا في الخدمة (المراجع الثاني B5: مسار تحويل عرض السعر كان يتجاوزه)
+    from .input_rules import validate_purchase_input
+    validate_purchase_input(
+        [{'quantity': Decimal(str(ln.quantity)), 'unit_cost': Decimal(str(ln.unit_cost or 0)),
+          'tax_rate': Decimal(str(ln.tax_rate or 0)), 'unit_factor': Decimal(str(ln.unit_factor or 1)),
+          'name': ln.item.name} for ln in lines],
+        invoice.payment_method, Decimal(str(invoice.cash_amount or 0)), Decimal(str(invoice.bank_amount or 0)))
+
     if reapply_stock:
         from apps.items.models import ItemBatch
         for line in lines:
