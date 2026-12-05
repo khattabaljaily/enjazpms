@@ -2014,15 +2014,31 @@ def stocktake_save_counts_ajax(request, pk):
         return JsonResponse({'success': False, 'message': 'بيانات غير صالحة'}, status=400)
 
     counts = data.get('counts', {})  # {line_id: counted_qty}
+    if not isinstance(counts, dict):
+        return JsonResponse({'success': False, 'message': 'بيانات غير صالحة'}, status=400)
+    # KT-25: التحقق عند الحفظ لا عند التأكيد وحده — كان العدّ السالب يُقبل، والنص يُتجاهل بصمت، و1e20 يعطي 500
+    from apps.core.numbers import MAX_BASE_QUANTITY
+    lines = {ln.pk: ln for ln in StocktakeLine.objects.filter(stocktake=stocktake).select_related('item')}
+    parsed = {}
+    for line_id, qty_val in counts.items():
+        try:
+            line = lines[int(line_id)]
+        except (KeyError, TypeError, ValueError):
+            return JsonResponse({'success': False, 'message': 'أحد بنود الجرد غير موجود.'}, status=400)
+        try:
+            qty = Decimal(str(qty_val).strip())
+        except (InvalidOperation, ValueError):
+            qty = None
+        if qty is None or not qty.is_finite():
+            return JsonResponse({'success': False, 'message': f'الكمية المعدودة لـ«{line.item.name}» ليست رقماً صالحاً.'}, status=400)
+        if qty < 0:
+            return JsonResponse({'success': False, 'message': f'الكمية المعدودة لـ«{line.item.name}» لا يمكن أن تكون سالبة.'}, status=400)
+        if qty > MAX_BASE_QUANTITY:
+            return JsonResponse({'success': False, 'message': f'الكمية المعدودة لـ«{line.item.name}» أكبر من الحد الذي يقبله النظام.'}, status=400)
+        parsed[line.pk] = qty
     with transaction.atomic():
-        for line_id, qty_val in counts.items():
-            try:
-                qty = Decimal(str(qty_val))
-                StocktakeLine.objects.filter(
-                    pk=int(line_id), stocktake=stocktake
-                ).update(counted_quantity=qty)
-            except (InvalidOperation, ValueError):
-                pass
+        for line_pk, qty in parsed.items():
+            StocktakeLine.objects.filter(pk=line_pk, stocktake=stocktake).update(counted_quantity=qty)
 
     return JsonResponse({'success': True})
 
@@ -2258,15 +2274,26 @@ def destruction_add_line_ajax(request, pk):
     notes = data.get('notes', '')
     try:
         quantity = Decimal(str(data.get('quantity')))
-        if quantity <= 0:
+        if not quantity.is_finite() or quantity <= 0:
             raise InvalidOperation
     except (InvalidOperation, TypeError, ValueError):
         return JsonResponse({'success': False, 'message': 'الكمية غير صالحة'}, status=400)
 
     try:
         item = Item.objects.for_tenant(tenant).get(pk=item_id)
-    except Item.DoesNotExist:
+    except (Item.DoesNotExist, TypeError, ValueError):
         return JsonResponse({'success': False, 'message': 'الصنف غير موجود'}, status=400)
+
+    # KT-25: لا يُتلف أكثر من المتاح — كان يُقبل في المسودة (9999 والمتاح 50) ولا يُرفض إلا عند التأكيد
+    from django.db.models import Sum as _Sum
+    available = (StockQuantity.objects.filter(tenant=tenant, stock=destruction.stock, item=item)
+                 .values_list('quantity', flat=True).first()) or Decimal('0')
+    already = (StockDestructionLine.objects.filter(destruction=destruction, item=item)
+               .aggregate(total=_Sum('quantity'))['total']) or Decimal('0')
+    if quantity + already > available:
+        return JsonResponse({'success': False, 'message': (
+            f'الكمية أكبر من المتاح من «{item.name}» في المخزن ({available.normalize():f}'
+            + (f'، منها {already.normalize():f} في بنود هذا الإتلاف' if already else '') + ').')}, status=400)
 
     batch = None
     batch_number_snapshot = ''
