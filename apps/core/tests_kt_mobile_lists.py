@@ -58,3 +58,13 @@ class MobileListsShowTheirDataTests(SimpleTestCase):
         base = (BASE / 'apps/core/templates/base.html').read_text(encoding='utf-8')
         self.assertIn("js/stack_tables.js", base)
         self.assertTrue((BASE / 'static/js/stack_tables.js').is_file())
+
+
+class RecipesCardLabelsTests(SimpleTestCase):
+    """KT-41: بطاقة «وصفات التصنيع» على الجوال كانت قيماً بلا عناوين (1، ITM-00005، 0، 0.00، نشط)."""
+
+    def test_bom_list_uses_labelled_stacked_cards(self):
+        path = BASE / 'apps/items/templates/items/bom_list.html'
+        if not path.exists():
+            self.skipTest('لا وصفات تصنيع في هذا النظام')
+        self.assertIn('cx-table-wrap--stack', path.read_text(encoding='utf-8'))
