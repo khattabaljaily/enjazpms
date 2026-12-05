@@ -53,3 +53,39 @@ class DraftInputTests(TenantTestCase):
         self.assertEqual(StockDestructionLine.objects.filter(destruction=de).count(), 1)
         for bad in ('NaN', 'Infinity', '-1', 'abc'):
             self.assertEqual(self.js(url, {'item_id': self.item.pk, 'quantity': bad}).status_code, 400, bad)
+
+
+class QuantityGuardsReviewerTests(TenantTestCase):
+    """المراجع الثاني (B4): كمية «NaN» في بند تحويل مخزني كانت تعطي خطأ 500؛ وأمر تصنيع بكمية سالبة كان يزيد المكوّنات
+    وينقص المنتج النهائي (enjazpms). فشل قبل الإصلاح."""
+    subscription_plan = 'pro'
+    version_type = 'multi_stock'
+
+    def setUp(self):
+        super().setUp()
+        from apps.core.test_utils import make_stock
+        self.item = make_item(self.tenant, name='صنف الحرس', cost_price='5', selling_price='10')
+        self.set_quantity(self.item, self.default_stock, 50)
+        self.other = make_stock(self.tenant, name='مخزن ثانٍ')
+        self.client.raise_request_exception = False
+
+    def test_transfer_with_nan_quantity_is_400_and_saves_nothing(self):
+        from apps.stocks.models import StockTransfer
+        resp = self.client.post(reverse('stocks:transfer_create'), json.dumps({
+            'from_stock': self.default_stock.pk, 'to_stock': self.other.pk, 'transfer_date': '2026-12-05',
+            'lines': [{'item_id': self.item.pk, 'quantity': 'NaN'}]}), content_type='application/json')
+        self.assertEqual(resp.status_code, 400, resp.content[:200])
+        self.assertFalse(StockTransfer.objects.filter(tenant=self.tenant).exists())
+
+    def test_manufacturing_order_refuses_non_positive_quantity(self):
+        try:
+            from apps.items.models import BOMRecipe
+        except ImportError:
+            self.skipTest('لا تصنيع في هذا النظام')
+        from apps.stocks.models import ManufacturingOrder
+        from apps.stocks.services import confirm_manufacturing_order
+        recipe = BOMRecipe.objects.create(tenant=self.tenant, item=self.item)
+        order = ManufacturingOrder.objects.create(tenant=self.tenant, recipe=recipe, stock=self.default_stock,
+                                                  quantity=Decimal('-5'), order_date='2026-12-05')
+        with self.assertRaises(ValueError):
+            confirm_manufacturing_order(order)

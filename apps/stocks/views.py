@@ -1565,32 +1565,40 @@ def transfer_create(request):
         if not to_stock.is_active:
             return JsonResponse({'success': False, 'message': 'المخزن المستلِم غير نشط.'}, status=400)
 
-        with transaction.atomic():
-            transfer = StockTransfer.objects.create(
-                tenant=tenant,
-                from_stock=from_stock,
-                to_stock=to_stock,
-                transfer_date=tdate,
-                notes=notes,
-                is_inter_branch=is_inter_branch(from_stock, to_stock),
-                created_by=request.user, updated_by=request.user,
-            )
-            for ln in lines_raw:
-                item_id = ln.get('item_id')
-                qty     = Decimal(str(ln.get('quantity', 0)))
-                if not item_id or qty <= 0:
-                    continue
-                try:
-                    item = Item.objects.for_tenant(tenant).get(pk=item_id)
-                except Item.DoesNotExist:
-                    continue
-                StockTransferLine.objects.create(
-                    tenant=tenant, transfer=transfer, item=item, quantity=qty,
-                    notes=ln.get('notes', ''),
+        try:
+            with transaction.atomic():
+                transfer = StockTransfer.objects.create(
+                    tenant=tenant,
+                    from_stock=from_stock,
+                    to_stock=to_stock,
+                    transfer_date=tdate,
+                    notes=notes,
+                    is_inter_branch=is_inter_branch(from_stock, to_stock),
+                    created_by=request.user, updated_by=request.user,
                 )
+                for ln in lines_raw:
+                    item_id = ln.get('item_id')
+                    try:
+                        qty = Decimal(str(ln.get('quantity', 0)).strip() or '0')
+                    except (InvalidOperation, ValueError):
+                        qty = None
+                    if qty is None or not qty.is_finite():   # المراجع الثاني (B4): NaN كان يعطي خطأ 500
+                        raise ValueError('كمية أحد بنود التحويل ليست رقماً صالحاً.')
+                    if not item_id or qty <= 0:
+                        continue
+                    try:
+                        item = Item.objects.for_tenant(tenant).get(pk=item_id)
+                    except Item.DoesNotExist:
+                        continue
+                    StockTransferLine.objects.create(
+                        tenant=tenant, transfer=transfer, item=item, quantity=qty,
+                        notes=ln.get('notes', ''),
+                    )
 
-        log_activity(request, 'إنشاء تحويل مخزون',
-                     f"التحويل: {transfer.transfer_number}\nمن: {from_stock.name}\nإلى: {to_stock.name}", 'create')
+            log_activity(request, 'إنشاء تحويل مخزون',
+                         f"التحويل: {transfer.transfer_number}\nمن: {from_stock.name}\nإلى: {to_stock.name}", 'create')
+        except ValueError as exc:   # بند بكمية غير صالحة: لا يُحفظ شيء من التحويل
+            return JsonResponse({'success': False, 'message': str(exc)}, status=400)
         return JsonResponse({'success': True, 'id': transfer.id, 'is_inter_branch': transfer.is_inter_branch,
                              'redirect': f'/stocks/transfers/{transfer.id}/'})
 
@@ -2467,6 +2475,9 @@ def manufacturing_create(request):
             quantity = Decimal(str(payload.get('quantity', '1')))
         except Exception as e:
             return JsonResponse({'success': False, 'message': public_error(e, 'بيانات غير صالحة: تأكد من القيم المدخلة.')}, status=400)
+        from apps.core.numbers import MAX_BASE_QUANTITY
+        if not quantity.is_finite() or quantity <= 0 or quantity > MAX_BASE_QUANTITY:
+            return JsonResponse({'success': False, 'message': 'كمية أمر التصنيع يجب أن تكون رقماً أكبر من الصفر وضمن الحد.'}, status=400)
 
         order = ManufacturingOrder.objects.create(
             tenant=tenant,

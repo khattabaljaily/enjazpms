@@ -266,6 +266,10 @@ def cancel_stock_destruction(destruction):
 def confirm_manufacturing_order(order):
     if order.status != 'draft':
         raise ValueError('الأمر ليس في حالة مسودة')
+    # المراجع الثاني (B4): كمية سالبة كانت تزيد المكوّنات وتنقص المنتج النهائي
+    qty = Decimal(str(order.quantity))
+    if not qty.is_finite() or qty <= 0:
+        raise ValueError('كمية أمر التصنيع يجب أن تكون أكبر من الصفر.')
 
     recipe = order.recipe
     total_cost = Decimal('0')
