@@ -72,8 +72,8 @@ def is_limited(key, limit, window):
 
 def record(key):
     RateLimitHit.objects.create(key=key[:190])
-    if random.random() < 0.01:   # تنظيف عَرَضي للقديم
-        RateLimitHit.objects.filter(created_at__lt=timezone.now() - timedelta(days=2)).delete()
+    if random.random() < 0.01:   # تنظيف عَرَضي للقديم (أطول نافذة اليوم 72 ساعة: رابط حزمة الأوفلاين)
+        RateLimitHit.objects.filter(created_at__lt=timezone.now() - timedelta(days=7)).delete()
 
 
 def clear(key):
