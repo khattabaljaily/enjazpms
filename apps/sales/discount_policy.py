@@ -78,6 +78,8 @@ def validate_lines(lines_data, tenant, user, header=None, check_min_price=True):
         factor = _number(ld.get('unit_factor'), f'وحدة «{name}»', default='1') or Decimal('1')
         if qty <= ZERO:
             raise ValueError(f'كمية «{name}» يجب أن تكون أكبر من الصفر.')
+        from apps.core.numbers import check_capacity
+        check_capacity(qty, factor if factor > ZERO else Decimal('1'), abs(price), name)
         if price < ZERO:
             raise ValueError(f'سعر «{name}» لا يمكن أن يكون سالباً.')
         if disc < ZERO:

@@ -32,6 +32,8 @@ def validate_purchase_input(lines_data, payment_method, cash_amount, bank_amount
             raise ValueError('نسبة الضريبة يجب أن تكون بين 0 و100.')
         if factor <= ZERO:
             raise ValueError('معامل الوحدة يجب أن يكون أكبر من الصفر.')
+        from apps.core.numbers import check_capacity
+        check_capacity(qty, factor, cost, ld.get('name') or 'البند')
         total += qty * cost * (Decimal('100') + tax) / Decimal('100')
     if payment_method == 'mixed' and cash_amount + bank_amount > total + Decimal('0.01'):
         raise ValueError('مجموع المبلغين النقدي والبنكي أكبر من إجمالي أمر الشراء.')
