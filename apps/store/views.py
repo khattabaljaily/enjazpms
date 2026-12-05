@@ -4,6 +4,9 @@ Store Views
 Public  (no login):  storefront, cart ops, checkout, order_confirm
 Manage  (login req): settings, orders list, order detail/approve/reject
 """
+from django.http import HttpResponseBadRequest
+from django.utils.html import escape
+import re
 from django.templatetags.static import static
 from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 import json
@@ -28,6 +31,22 @@ from .services import (
 # ══════════════════════════════════════════════════════════════
 # PUBLIC — helpers
 # ══════════════════════════════════════════════════════════════
+
+
+# ── قيم يكتبها مدير المتجر وتُطبع في صفحات HTML مبنية بالنص (اختبار خطاب: حقن سكربت في صفحة المتجر العامة) ──
+_HEX_COLOR = re.compile(r'^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?$')
+DEFAULT_ACCENT = '#c9840f'
+
+
+def safe_accent_color(value):
+    """لون بصيغة #RGB أو #RRGGBB فقط؛ غير ذلك ⇒ اللون الافتراضي (القيمة تُكتب داخل <style>)."""
+    value = (value or '').strip()
+    return value if _HEX_COLOR.match(value) else DEFAULT_ACCENT
+
+
+def whatsapp_digits(value):
+    """رقم واتساب أرقاماً فقط (يُكتب داخل رابط href)."""
+    return re.sub(r'\D', '', value or '')
 
 def _is_multi_branch(store):
     return getattr(store.tenant, 'version_type', '') == 'multi_branch'
@@ -54,20 +73,20 @@ def _store_closed_response(store, status, other_branches=(), branch=None):
     # Only show next-open chip in auto mode (schedule-based), not when manually forced closed
     next_open_html = ''
     if status.get('next_open') and not status.get('override'):
-        next_open_html = f'<p class="next"><i class="fas fa-clock"></i> {status["next_open"]}</p>'
+        next_open_html = f'<p class="next"><i class="fas fa-clock"></i> {escape(status["next_open"])}</p>'
     wa_html = (
-        f'<a href="https://wa.me/{store.whatsapp}" class="wa-link">'
+        f'<a href="https://wa.me/{whatsapp_digits(store.whatsapp)}" class="wa-link">'
         f'<i class="fab fa-whatsapp"></i> تواصل معنا</a>'
         if store.whatsapp else ''
     )
     label = 'مغلق'
     html = f"""<!DOCTYPE html><html lang="ar" dir="rtl">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{store.display_name}</title>
+<title>{escape(store.display_name)}</title>
 <link href="{static("vendor/fonts/cairo.css")}" rel="stylesheet">
 <link rel="stylesheet" href="{static("vendor/fontawesome-6.4.0/css/all.min.css")}">
 <style>
-:root{{--brand:{store.accent_color};}}
+:root{{--brand:{safe_accent_color(store.accent_color)};}}
 *{{box-sizing:border-box;margin:0;padding:0;}}
 body{{font-family:'Cairo','Segoe UI',sans-serif;background:#0f172a;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;}}
 .box{{text-align:center;max-width:380px;}}
@@ -80,7 +99,7 @@ h2{{font-size:1.55rem;font-weight:900;margin-bottom:.6rem;letter-spacing:-.01em;
 <div class="box">
   <div class="store-icon">🔒</div>
   <div class="badge-closed"><i class="fas fa-lock"></i> {label}</div>
-  <h2>{store.display_name}</h2>
+  <h2>{escape(store.display_name)}</h2>
   {next_open_html}
   {wa_html}
 </div></body></html>"""
@@ -91,11 +110,11 @@ def _price_list_disabled_response(store):
     from django.http import HttpResponse
     html = f"""<!DOCTYPE html><html lang="ar" dir="rtl">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{store.display_name}</title>
+<title>{escape(store.display_name)}</title>
 <link href="{static("vendor/fonts/cairo.css")}" rel="stylesheet">
 <link rel="stylesheet" href="{static("vendor/fontawesome-6.4.0/css/all.min.css")}">
 <style>
-:root{{--brand:{store.accent_color};}}
+:root{{--brand:{safe_accent_color(store.accent_color)};}}
 *{{box-sizing:border-box;margin:0;padding:0;}}
 body{{font-family:'Cairo','Segoe UI',sans-serif;background:#0f172a;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;}}
 .box{{text-align:center;max-width:400px;}}
@@ -105,7 +124,7 @@ h2{{font-size:1.55rem;font-weight:900;margin-bottom:.6rem;letter-spacing:-.01em;
 </style></head><body>
 <div class="box">
   <div class="store-icon">🏷️</div>
-  <h2>{store.display_name}</h2>
+  <h2>{escape(store.display_name)}</h2>
   <p class="sub">قائمة الأسعار غير متاحة حالياً.</p>
 </div></body></html>"""
     return HttpResponse(html, status=404)
@@ -116,11 +135,11 @@ def _store_disabled_response(store):
     from django.http import HttpResponse
     html = f"""<!DOCTYPE html><html lang="ar" dir="rtl">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{store.display_name}</title>
+<title>{escape(store.display_name)}</title>
 <link href="{static("vendor/fonts/cairo.css")}" rel="stylesheet">
 <link rel="stylesheet" href="{static("vendor/fontawesome-6.4.0/css/all.min.css")}">
 <style>
-:root{{--brand:{store.accent_color};}}
+:root{{--brand:{safe_accent_color(store.accent_color)};}}
 *{{box-sizing:border-box;margin:0;padding:0;}}
 body{{font-family:'Cairo','Segoe UI',sans-serif;background:#0f172a;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;}}
 .box{{text-align:center;max-width:400px;}}
@@ -134,9 +153,9 @@ h2{{font-size:1.55rem;font-weight:900;margin-bottom:.6rem;letter-spacing:-.01em;
 <div class="box">
   <div class="store-icon">🏪</div>
   <div class="badge-closed"><i class="fas fa-lock"></i> المتجر غير متاح حالياً</div>
-  <h2>{store.display_name}</h2>
+  <h2>{escape(store.display_name)}</h2>
   <p class="sub">هذا المتجر غير متاح للعرض في الوقت الحالي.<br>يرجى المحاولة لاحقاً.</p>
-  {'<a href="https://wa.me/'+store.whatsapp+'" class="wa-link"><i class="fab fa-whatsapp"></i> تواصل معنا</a>' if store.whatsapp else ''}
+  {'<a href="https://wa.me/'+whatsapp_digits(store.whatsapp)+'" class="wa-link"><i class="fab fa-whatsapp"></i> تواصل معنا</a>' if store.whatsapp else ''}
 </div></body></html>"""
     return HttpResponse(html, status=503)
 
@@ -439,16 +458,29 @@ def cart_add_view(request, slug):
     return redirect('store:cart', slug=slug)
 
 
+def _parse_item_id(value):
+    """معرّف صنف من طلب الزائر: عدد صحيح موجب، وإلا None."""
+    try:
+        number = int(str(value).strip())
+    except (TypeError, ValueError):
+        return None
+    return number if number > 0 else None
+
+
 @require_POST
 def cart_remove_view(request, slug):
-    item_id = int(request.POST.get('item_id'))
+    item_id = _parse_item_id(request.POST.get('item_id'))
+    if item_id is None:   # KT-19: طلب بلا معرّف صنف صالح كان يعطي 500
+        return HttpResponseBadRequest('معرّف الصنف غير صالح.')
     cart_remove(request, slug, item_id)
     return redirect('store:cart', slug=slug)
 
 
 @require_POST
 def cart_update_view(request, slug):
-    item_id = int(request.POST.get('item_id'))
+    item_id = _parse_item_id(request.POST.get('item_id'))
+    if item_id is None:   # KT-19: طلب بلا معرّف صنف صالح كان يعطي 500
+        return HttpResponseBadRequest('معرّف الصنف غير صالح.')
     qty     = _parse_qty(request.POST.get('qty'), default=None)
     if qty is not None:
         cart_update(request, slug, item_id, qty)
@@ -629,8 +661,8 @@ def manage_settings(request):
         store.is_enabled        = request.POST.get('is_enabled') == 'on'
         store.display_name      = request.POST.get('display_name', '').strip() or tenant.name
         store.description       = request.POST.get('description', '').strip()
-        store.accent_color      = request.POST.get('accent_color', '#c9840f').strip()
-        store.whatsapp          = request.POST.get('whatsapp', '').strip()
+        store.accent_color      = safe_accent_color(request.POST.get('accent_color', DEFAULT_ACCENT))
+        store.whatsapp          = whatsapp_digits(request.POST.get('whatsapp', ''))
         store.show_out_of_stock   = request.POST.get('show_out_of_stock') == 'on'
         store.show_prices         = request.POST.get('show_prices') == 'on'
         store.show_stock_quantity = request.POST.get('show_stock_quantity') == 'on'
@@ -717,7 +749,7 @@ def manage_branch_settings(request):
     if request.method == 'POST':
         post = request.POST
         own.is_enabled        = post.get('is_enabled') == 'on'
-        own.whatsapp          = post.get('whatsapp', '').strip()
+        own.whatsapp          = whatsapp_digits(post.get('whatsapp', ''))
         own.bank_details      = post.get('bank_details', '').strip()
         own.delivery_message  = post.get('delivery_message', '').strip()
         for f in BranchStoreSettings.TRISTATE_FIELDS:
