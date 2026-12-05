@@ -984,6 +984,21 @@ def edit_confirmed_invoice(invoice: SaleInvoice, header_data: dict,
 # ─────────────────────────────────────────────
 
 @transaction.atomic
+
+def net_unit_refund(inv_line, invoice):
+    """
+    صافي ما دُفع عن وحدة واحدة من بند الفاتورة (المراجع الثاني B6): بعد خصم البند وحصته من خصم الفاتورة، مع ضريبته.
+    كان المرتجع يرد سعر الوحدة قبل أي خصم، فبيع بخصم 100% ثم إرجاعه نقداً يُخرج من الخزينة ثمناً لم يُدفع.
+    """
+    qty = inv_line.quantity or Decimal('0')
+    if qty <= 0:
+        return Decimal('0')
+    subtotal = invoice.subtotal or Decimal('0')
+    share = (Decimal('1') - (invoice.invoice_discount_amount or Decimal('0')) / subtotal) if subtotal > 0 else Decimal('0')
+    line_net = (inv_line.line_subtotal or Decimal('0')) * share + (inv_line.tax_amount or Decimal('0'))
+    return max(line_net, Decimal('0')) / qty
+
+
 def confirm_sale_return(sale_return: SaleReturn, user) -> SaleReturn:
     """
     تأكيد مرتجع مبيعات.
@@ -1059,10 +1074,15 @@ def confirm_sale_return(sale_return: SaleReturn, user) -> SaleReturn:
         inv_line.save(update_fields=['returned_quantity', 'updated_at'])
 
         # حساب قيمة المرتجع لهذا السطر
-        rl.line_total = (rl.returned_quantity * rl.unit_price).quantize(Decimal('0.01'))
+        rl.line_total = (rl.returned_quantity * net_unit_refund(inv_line, invoice)).quantize(Decimal('0.01'))
         rl.save(update_fields=['line_total', 'updated_at'])
         total_returned += rl.line_total
 
+    # سقف المردود: ما لم يُرد بعد من إجمالي الفاتورة (فروق التقريب بين مرتجعات متعددة لا تتجاوز ما دُفع)
+    from django.db.models import Sum as _Sum
+    already = (SaleReturn.objects.filter(original_invoice=invoice, status='confirmed').exclude(pk=sale_return.pk)
+               .aggregate(t=_Sum('total_returned'))['t']) or Decimal('0')
+    total_returned = max(Decimal('0'), min(total_returned, (invoice.grand_total or Decimal('0')) - already))
     sale_return.total_returned = total_returned
     sale_return.save(update_fields=['total_returned', 'updated_at'])
 

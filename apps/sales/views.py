@@ -1109,10 +1109,11 @@ def _process_return_post(request, tenant, invoice):
                     created_by=request.user,
                 )
 
+            from .services import net_unit_refund
             sale_return.total_returned = sum(
-                Decimal(str(ld.get('returned_quantity', 0))) * inv_line.unit_price
+                (Decimal(str(ld.get('returned_quantity', 0))) * net_unit_refund(inv_line, invoice)).quantize(Decimal('0.01'))
                 for ld in lines_raw
-                for inv_line in [SaleInvoiceLine.objects.get(pk=ld['invoice_line_id'])]
+                for inv_line in [SaleInvoiceLine.objects.get(pk=ld['invoice_line_id'], invoice=invoice)]
                 if Decimal(str(ld.get('returned_quantity', 0))) > 0
             )
             sale_return.save(update_fields=['total_returned', 'updated_at'])
