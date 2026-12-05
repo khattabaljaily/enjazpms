@@ -1,7 +1,7 @@
 """
 Core Middleware - الوسائط الأساسية
 """
-import pytz
+from zoneinfo import ZoneInfo  # بدل pytz: لا يدعمه Django 5 (توقيت LMT خاطئ مع make_aware)
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.core.cache import cache
@@ -360,7 +360,7 @@ class TimezoneMiddleware:
 
         if tzname:
             try:
-                timezone.activate(pytz.timezone(tzname))
+                timezone.activate(ZoneInfo(tzname))
             except Exception:
                 timezone.deactivate()
         else:

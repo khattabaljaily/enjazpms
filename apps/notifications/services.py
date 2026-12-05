@@ -2,7 +2,7 @@
 Notification generation services.
 Called from views or management commands.
 """
-import pytz
+from zoneinfo import ZoneInfo  # بدل pytz: لا يدعمه Django 5 (توقيت LMT خاطئ مع make_aware)
 from datetime import timedelta
 from django.db.models import Q
 from django.utils import timezone
@@ -69,7 +69,7 @@ def generate_overdue_invoice_notifications(tenant):
     from apps.sales.models import SaleInvoice
     from decimal import Decimal
 
-    tenant_tz = pytz.timezone(tenant.timezone)
+    tenant_tz = ZoneInfo(tenant.timezone)
     today = timezone.localtime(timezone.now(), tenant_tz).date()
     overdue = SaleInvoice.objects.filter(
         tenant=tenant,
@@ -143,7 +143,7 @@ def generate_rfq_expiry_notifications(tenant):
     """Notify about RFQs expiring within 3 days."""
     from apps.purchases.models import PurchaseRFQ
 
-    tenant_tz = pytz.timezone(tenant.timezone)
+    tenant_tz = ZoneInfo(tenant.timezone)
     today = timezone.localtime(timezone.now(), tenant_tz).date()
     from datetime import timedelta
     soon = today + timedelta(days=3)

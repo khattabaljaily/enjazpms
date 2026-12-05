@@ -9,7 +9,7 @@ import os
 import uuid
 import random
 from decimal import Decimal
-import pytz
+from zoneinfo import ZoneInfo  # بدل pytz: لا يدعمه Django 5 (توقيت LMT خاطئ مع make_aware)
 from django.db import models
 from django.utils.text import slugify
 from django.utils import timezone
@@ -223,7 +223,7 @@ class StoreSettings(TenantMixin):
             }
 
         # Auto mode — check working hours schedule (use tenant's timezone explicitly)
-        tenant_tz = pytz.timezone(self.tenant.timezone)
+        tenant_tz = ZoneInfo(self.tenant.timezone)
         now      = timezone.localtime(timezone.now(), tenant_tz)
         day_name = _WEEKDAY_TO_NAME[now.weekday()]
         day_info = self.get_hours_for_day(day_name)
@@ -253,7 +253,7 @@ class StoreSettings(TenantMixin):
     def _next_open_str(self, now=None) -> str:
         """Return human-readable string of next opening."""
         if now is None:
-            tenant_tz = pytz.timezone(self.tenant.timezone)
+            tenant_tz = ZoneInfo(self.tenant.timezone)
             now = timezone.localtime(timezone.now(), tenant_tz)
         now_str  = now.strftime('%H:%M')
         weekday  = now.weekday()

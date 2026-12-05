@@ -175,7 +175,11 @@ STATIC_URL  = '/static/'
 # {% static 'favicon/...' %} بلا أي view أو رابط جديد. راجع branding/README.md.
 STATICFILES_DIRS = [BASE_DIR / 'static', BASE_DIR / 'branding']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# STORAGES بدل STATICFILES_STORAGE الذي أُزيل في Django 5.1 (كان سيُتجاهل بصمت بعد الترقية)
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 MEDIA_URL   = 'media/'
 MEDIA_ROOT  = BASE_DIR / 'media'
 

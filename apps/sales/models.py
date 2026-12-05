@@ -648,7 +648,7 @@ class SaleInvoiceLineBatchAllocation(TenantMixin):
             models.Index(fields=['tenant', 'batch']),
         ]
         constraints = [
-            models.CheckConstraint(check=models.Q(quantity__gt=0), name='sale_line_batch_alloc_qty_gt_0'),
+            models.CheckConstraint(condition=models.Q(quantity__gt=0), name='sale_line_batch_alloc_qty_gt_0'),
         ]
 
     def __str__(self):
@@ -678,7 +678,7 @@ class SaleReturnLineBatchRestoration(TenantMixin):
             models.Index(fields=['tenant', 'return_line']),
         ]
         constraints = [
-            models.CheckConstraint(check=models.Q(quantity__gt=0), name='sale_return_line_batch_restore_qty_gt_0'),
+            models.CheckConstraint(condition=models.Q(quantity__gt=0), name='sale_return_line_batch_restore_qty_gt_0'),
         ]
 
     def __str__(self):
