@@ -131,17 +131,16 @@ def dashboard(request):
             payment_method='credit'
         ), branch).exclude(paid_amount__gte=F('grand_total')).count()
 
-        # Payment percentage
-        total_invoices = filter_by_branch_strict(SaleInvoice.objects.filter(
+        # نسبة تحصيل الفواتير بالقيمة: المحصَّل ÷ إجمالي الفواتير (KT-37: كانت عدد الفواتير المسددة كلياً ÷ عددها،
+        # فثلاث فواتير صغيرة مسددة من خمس تعطي 60% والمحصَّل فعلاً 96%)
+        from django.db.models import Sum as _Sum
+        totals = filter_by_branch_strict(SaleInvoice.objects.filter(
             tenant=tenant,
             status__in=SaleInvoice.REVENUE_STATUSES
-        ), branch).count()
-        paid_invoices = filter_by_branch_strict(SaleInvoice.objects.filter(
-            tenant=tenant,
-            status__in=SaleInvoice.REVENUE_STATUSES,
-            paid_amount__gte=F('grand_total')
-        ), branch).count()
-        stats['payment_percentage'] = int((paid_invoices / total_invoices) * 100) if total_invoices > 0 else 0
+        ), branch).aggregate(total=_Sum('grand_total'), paid=_Sum('paid_amount'))
+        total_value = totals['total'] or 0
+        paid_value = min(totals['paid'] or 0, total_value)
+        stats['payment_percentage'] = int(paid_value * 100 / total_value) if total_value > 0 else 0
         
         # Top categories by sales (products only, not services)
         from apps.items.models import Category
