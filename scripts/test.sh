@@ -12,23 +12,23 @@ if [ "${KEEPDB:-1}" = "0" ]; then
   KEEPDB_FLAG=""
 fi
 
-# apps.core مذكور بوحداته صراحة (بدل apps.core كامل) لتفادي
-# apps/core/test_browser_surfaces.py الذي يحتاج Playwright مُثبَّتاً يدوياً
-# وغير مُدرَج في requirements.txt عمداً — شغِّله منفصلاً إن لزم (راجع
-# docs/TESTING.md).
-TARGETS=(
-  apps.core.tests apps.core.tests_full apps.core.tests_harness
-  apps.core.tests_exchange_rate apps.core.test_system_surfaces apps.core.tests_business_types
-  apps.core.tests_tenant_isolation apps.core.tests_plan_limits apps.core.tests_branch_money_scope
-  apps.core.tests_assign_orphans apps.core.tests_branch_isolation apps.core.tests_branch_isolation_crawl
-  apps.core.tests_branch_manager apps.core.tests_branch_ownership apps.core.tests_branch_treasuries
-  apps.core.tests_dashboard_branch_values apps.core.tests_head_office_bank_account apps.core.tests_head_office_treasury
-  apps.core.tests_client_survey apps.core.tests_no_dialect apps.core.tests_owner_branch_labels apps.core.tests_pricing
-  apps.core.tests_purchasing_mode_lock apps.core.tests_report_scope apps.core.tests_tenant_plan_downgrade
-  apps.accounts apps.customers apps.suppliers apps.items
-  apps.stocks apps.sales apps.purchases apps.treasury apps.bank_accounts
-  apps.data_import apps.agents apps.insurance apps.expenses apps.employees apps.notifications apps.requisitions apps.branch_transfers
-)
+# الأهداف تُكتشف تلقائياً (اختبار خطاب 2026-12-05: القائمة المكتوبة يدوياً كانت تُسقط تطبيقات كاملة —
+# store وai وcirculars وportal وsync… — ووحدات في apps.core مثل tests_billing، فلا تُشغَّل اختباراتها):
+#   - apps.core بوحداته، ما عدا apps/core/test_browser_surfaces.py (يحتاج Playwright مُثبَّتاً يدوياً وغير مُدرَج في
+#     requirements.txt عمداً — شغِّله منفصلاً، راجع docs/TESTING.md) وtest_utils (أدوات لا اختبارات).
+#   - كل تطبيق آخر فيه ملف test*.py.
+TARGETS=()
+for f in apps/core/test*.py; do
+  m=$(basename "$f" .py)
+  case "$m" in test_browser_surfaces|test_utils) continue ;; esac
+  TARGETS+=("apps.core.$m")
+done
+for d in apps/*/; do
+  app=$(basename "$d")
+  [ "$app" = "core" ] && continue
+  ls "$d"test*.py >/dev/null 2>&1 || ls "$d"tests/__init__.py >/dev/null 2>&1 || continue
+  TARGETS+=("apps.$app")
+done
 if [ "$#" -gt 0 ]; then
   TARGETS=("$@")
 fi

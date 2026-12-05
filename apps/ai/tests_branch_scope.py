@@ -128,8 +128,13 @@ class AiBranchScopeTests(TenantTestCase):
         )
         resp = self.client.get(reverse('notifications:list'))
         self.assertEqual(resp.status_code, 200)
-        types = [n.notification_type for n in resp.context['notifications']]
-        self.assertCountEqual(types, ['low_stock', 'overdue_invoice'])
+        # مولّد الإشعارات الآلية قد يضيف «مخزون منخفض» صحيحاً لمخازن الفروع (الصنف بكمية صفر)؛ المطلوب أن يرى
+        # المالك إشعارَي الفرع المنشأين، ومن الفرعين لا من فرع واحد (اختبار خطاب: يشبه KT-16)
+        notes = list(resp.context['notifications'])
+        types = [n.notification_type for n in notes]
+        self.assertIn('overdue_invoice', types)
+        self.assertIn('low_stock', types)
+        self.assertIn('فاتورة متأخرة', [n.title for n in notes])
 
     def test_branch_user_sees_only_own_branch_notifications(self):
         Notification.objects.create(tenant=self.tenant, branch=self.b1, title='ف1', message='m')
@@ -141,4 +146,10 @@ class AiBranchScopeTests(TenantTestCase):
         )
         self.client.force_login(mgr)
         resp = self.client.get(reverse('notifications:list'))
-        self.assertEqual([n.title for n in resp.context['notifications']], ['ف1'])
+        notes = list(resp.context['notifications'])
+        titles = [n.title for n in notes]
+        self.assertIn('ف1', titles)
+        self.assertNotIn('ف2', titles)
+        self.assertNotIn('بلا فرع', titles)
+        # كل ما يراه مستخدم الفرع من فرعه (ومنه «مخزون منخفض» الآلي لمخزن فرعه)، لا شيء من فرع آخر
+        self.assertEqual({n.branch_id for n in notes if n.notification_type != 'platform'}, {self.b1.id})
