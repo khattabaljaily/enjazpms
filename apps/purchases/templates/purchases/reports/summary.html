@@ -152,7 +152,7 @@
 
 {% block extra_js %}
 {% if chart_amounts and chart_amounts != "[]" %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{% static 'vendor/chartjs-4.4.0/chart.umd.min.js' %}"></script>
 <script>
 (function () {
     const labels  = {{ chart_labels|js_json }};

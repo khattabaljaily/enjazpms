@@ -723,7 +723,7 @@
 
 {% block extra_js %}
 {% if request.user|has_perm_key:"view_dashboard" %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{% static 'vendor/chartjs-4.4.0/chart.umd.min.js' %}"></script>
 <script>
 (function () {
     const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';

@@ -122,7 +122,7 @@
 
 {% block extra_js %}
 {% if report.data %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{% static 'vendor/chartjs-4.4.0/chart.umd.min.js' %}"></script>
 <script>
 (function () {
     const raw = [{% for row in report.data %}{ label: "{{ row.label }}", amount: parseFloat("{{ row.total_amount }}".replace(/,/g,'')) }{% if not forloop.last %},{% endif %}{% endfor %}];

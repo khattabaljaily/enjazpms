@@ -4,6 +4,7 @@ Store Views
 Public  (no login):  storefront, cart ops, checkout, order_confirm
 Manage  (login req): settings, orders list, order detail/approve/reject
 """
+from django.templatetags.static import static
 from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 import json
 from decimal import Decimal, InvalidOperation
@@ -63,9 +64,8 @@ def _store_closed_response(store, status, other_branches=(), branch=None):
     html = f"""<!DOCTYPE html><html lang="ar" dir="rtl">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{store.display_name}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="{static("vendor/fonts/cairo.css")}" rel="stylesheet">
+<link rel="stylesheet" href="{static("vendor/fontawesome-6.4.0/css/all.min.css")}">
 <style>
 :root{{--brand:{store.accent_color};}}
 *{{box-sizing:border-box;margin:0;padding:0;}}
@@ -92,9 +92,8 @@ def _price_list_disabled_response(store):
     html = f"""<!DOCTYPE html><html lang="ar" dir="rtl">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{store.display_name}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="{static("vendor/fonts/cairo.css")}" rel="stylesheet">
+<link rel="stylesheet" href="{static("vendor/fontawesome-6.4.0/css/all.min.css")}">
 <style>
 :root{{--brand:{store.accent_color};}}
 *{{box-sizing:border-box;margin:0;padding:0;}}
@@ -118,9 +117,8 @@ def _store_disabled_response(store):
     html = f"""<!DOCTYPE html><html lang="ar" dir="rtl">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{store.display_name}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="{static("vendor/fonts/cairo.css")}" rel="stylesheet">
+<link rel="stylesheet" href="{static("vendor/fontawesome-6.4.0/css/all.min.css")}">
 <style>
 :root{{--brand:{store.accent_color};}}
 *{{box-sizing:border-box;margin:0;padding:0;}}

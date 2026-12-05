@@ -128,7 +128,7 @@
 
 {% block extra_js %}
 {% if by_category.data %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{% static 'vendor/chartjs-4.4.0/chart.umd.min.js' %}"></script>
 <script>
 (function () {
     const cats = [{% for r in by_category.data %}{ name: "{{ r.category_name|truncatechars:18 }}", amt: parseFloat("{{ r.total_amount }}".replace(/,/g,'')) || 0 }{% if not forloop.last %},{% endif %}{% endfor %}];

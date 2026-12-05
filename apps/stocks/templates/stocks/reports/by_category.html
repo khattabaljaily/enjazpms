@@ -115,7 +115,7 @@
 
 {% block extra_js %}
 {% if report.data %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{% static 'vendor/chartjs-4.4.0/chart.umd.min.js' %}"></script>
 <script>
 (function () {
     const cats = [{% for c in report.data %}{ name: "{{ c.category_name|truncatechars:18 }}", qty: parseFloat("{{ c.total_available }}") || 0 }{% if not forloop.last %},{% endif %}{% endfor %}];

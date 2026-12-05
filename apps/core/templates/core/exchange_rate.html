@@ -259,7 +259,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{% static 'vendor/chartjs-4.4.0/chart.umd.min.js' %}"></script>
 <script>
 const API_UPDATE  = "{% url 'core:exchange_rate_update_api' %}";
 const API_HISTORY = "{% url 'core:exchange_rate_history_api' %}";
