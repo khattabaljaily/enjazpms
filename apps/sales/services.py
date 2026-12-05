@@ -528,6 +528,17 @@ def confirm_sale_invoice(invoice: SaleInvoice, user) -> SaleInvoice:
     if not lines:
         raise ValueError("لا يمكن تأكيد فاتورة فارغة (لا توجد بنود).")
 
+    # إعادة التحقق من حال الفاتورة كما هي في القاعدة، بصلاحيات من يؤكد (المراجع الثاني B1): مسودة عُدّلت دون إرسال
+    # خصم الفاتورة كانت تحتفظ بخصمها المحفوظ والتحقق يرى صفراً، فتُؤكَّد تحت «أدنى سعر بيع».
+    from .discount_policy import validate_lines
+    validate_lines(
+        [{'item_id': ln.item_id, 'quantity': ln.quantity, 'unit_price': ln.unit_price,
+          'discount_percent': ln.discount_percent, 'tax_rate': ln.tax_rate, 'unit_factor': ln.unit_factor or 1}
+         for ln in lines],
+        tenant, user,
+        header={'invoice_discount_type': invoice.invoice_discount_type,
+                'invoice_discount_value': invoice.invoice_discount_value})
+
     # الأسعار في بنود المسودة snapshot من وقت إنشائها/آخر تعديل لها. لو تغيّر
     # سعر الصرف بعد ذلك (ووضع العملة الصعبة مفعَّل)، هذه الأسعار بقت قديمة —
     # يُرفض التأكيد بدل تمريره بصمت بسعر خاطئ.

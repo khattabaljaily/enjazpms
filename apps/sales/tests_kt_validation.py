@@ -220,3 +220,38 @@ class PaymentGuardTests(SalesInputGuardBase):
         body = resp.json()
         self.assertEqual(Decimal(body['paid_amount']), Decimal('150'))
         self.assertEqual(Decimal(body['remaining']), Decimal('250'))
+
+
+class FloorBypassThroughDraftTests(SalesInputGuardBase):
+    """
+    المراجع الثاني (B1): كاشير بلا «الخصم الحر» يحفظ مسودة بسعر 200 وخصم فاتورة 50% (الصافي 100 ≥ الحد 90)،
+    ثم يعدّلها بسعر 100 دون إرسال الخصم (فيبقى 50% المحفوظ والتحقق يرى صفراً)، ثم يؤكدها: الصافي 50 تحت الحد.
+    التأكيد يعيد التحقق من حال الفاتورة في القاعدة نفسها.
+    """
+
+    def test_edit_then_confirm_cannot_go_below_the_floor(self):
+        self.client.force_login(self.cashier)
+        resp = self.post_invoice({'unit_price': '200'}, header={'invoice_discount_type': 'percent',
+                                                                 'invoice_discount_value': '50'}, action='draft')
+        self.assertEqual(resp.status_code, 200, resp.content[:300])
+        inv = SaleInvoice.objects.filter(tenant=self.tenant, status='draft').latest('pk')
+        resp = self.client.post(reverse('sales:invoice_edit', args=[inv.pk]), json.dumps({
+            'action': 'draft', 'header': {'customer_id': self.customer.pk, 'stock_id': self.default_stock.pk,
+                                          'payment_method': 'cash', 'invoice_date': '2026-12-05'},
+            'lines': [{'item_id': self.item.pk, 'quantity': 1, 'unit_price': '100'}]}), content_type='application/json')
+        inv.refresh_from_db()
+        before = self.state()
+        resp = self.client.post(reverse('sales:invoice_confirm', args=[inv.pk]))
+        inv.refresh_from_db()
+        self.assertEqual(inv.status, 'draft', f'تأكيد تحت الحد: {resp.content.decode()[:200]}')
+        self.assertIn('أدنى', resp.json()['message'])
+        self.assertEqual(before, self.state())
+
+    def test_owner_with_free_discount_can_confirm_the_same_draft(self):
+        self.client.force_login(self.user)
+        resp = self.post_invoice({'unit_price': '100'}, header={'invoice_discount_type': 'percent',
+                                                                 'invoice_discount_value': '50'}, action='draft')
+        inv = SaleInvoice.objects.filter(tenant=self.tenant, status='draft').latest('pk')
+        resp = self.client.post(reverse('sales:invoice_confirm', args=[inv.pk]))
+        inv.refresh_from_db()
+        self.assertEqual(inv.status, 'confirmed', resp.content[:200])
