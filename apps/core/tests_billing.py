@@ -334,6 +334,22 @@ class VerifyDocumentTests(_PlatformBase):
         self.assertEqual(self.client.get(self.url('invoice', 'ENJ-INV-2026-9999')).status_code, 404)       # signed but not issued
         self.assertEqual(self.client.get(self.url('contract', number)).status_code, 404)                   # unknown kind
 
+    def test_signature_is_128_bits(self):
+        # KT-13: كان 20 حرفاً ست عشرياً (80 بتاً)
+        from apps.core import doc_verify
+        self.assertGreaterEqual(len(doc_verify.sign('invoice', self.invoice.invoice_number)) * 4, 128)
+
+    def test_old_short_qr_works_only_for_documents_printed_before_the_change(self):
+        from apps.core import doc_verify
+        number = self.invoice.invoice_number
+        short = doc_verify._digest('invoice', number)[:20]       # الرمز المطبوع على المستندات القديمة
+        with self.settings(DOC_VERIFY_LEGACY_BEFORE=(self.invoice.issue_date + timedelta(days=1)).isoformat()):
+            self.assertEqual(self.client.get(self.url('invoice', number, short)).status_code, 200)
+        with self.settings(DOC_VERIFY_LEGACY_BEFORE=self.invoice.issue_date.isoformat()):
+            self.assertEqual(self.client.get(self.url('invoice', number, short)).status_code, 404)
+            # والرمز الجديد يعمل دائماً
+            self.assertEqual(self.client.get(self.url('invoice', number)).status_code, 200)
+
     def test_a_void_document_says_so(self):
         SubscriptionInvoice.objects.filter(pk=self.invoice.pk).update(voided_at=timezone.now())
         r = self.client.get(self.url('invoice', self.invoice.invoice_number))

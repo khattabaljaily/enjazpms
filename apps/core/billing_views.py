@@ -428,7 +428,7 @@ def _verify_context(kind, number):
                 ('آخر موعد للسداد', doc.due_date.strftime('%Y/%m/%d'), True),
                 ('المشترك', doc.tenant.name, False),
                 ('المبلغ', f'{_money(doc.amount, doc.currency)} ({CURRENCY_NAMES.get(doc.currency, doc.currency)})', False)]
-        return {'is_void': doc.is_void, 'state': doc.status, 'rows': rows}
+        return {'is_void': doc.is_void, 'state': doc.status, 'rows': rows, 'issued': doc.issue_date}
     doc = SubscriptionPayment.objects.select_related('tenant').filter(receipt_number=number).first()
     if doc is None:
         return None
@@ -437,14 +437,18 @@ def _verify_context(kind, number):
             ('المشترك', doc.tenant.name, False),
             ('المبلغ', f'{_money(doc.amount, doc.currency)} ({CURRENCY_NAMES.get(doc.currency, doc.currency)})', False),
             ('تم تجديد الاشتراك حتى', f'{doc.period_end:%Y/%m/%d}', True)]
-    return {'is_void': doc.is_void, 'state': 'receipt', 'rows': rows}
+    return {'is_void': doc.is_void, 'state': 'receipt', 'rows': rows, 'issued': getattr(doc.paid_at, 'date', lambda: doc.paid_at)()}
 
 
 @never_cache
 @require_GET
 def verify_document(request, kind, number, sig):
     """صفحة عامة بلا تسجيل دخول يفتحها رمز QR المطبوع. التوقيع في الرابط يمنع تخمين مستندات أخرى."""
-    context = _verify_context(kind, number) if doc_verify.is_valid(kind, number, sig) else None
+    strength = doc_verify.check(kind, number, sig)
+    context = _verify_context(kind, number) if strength else None
+    # الرمز القديم القصير (KT-13) يُقبل لمستند صدر قبل تاريخ النشر فقط
+    if context is not None and strength == doc_verify.LEGACY and context['issued'] >= doc_verify.legacy_cutoff():
+        context = None
     if context is None:
         return HttpResponse('المستند غير موجود أو الرابط غير صحيح', status=404, content_type='text/plain; charset=utf-8')
     resp = render(request, 'core/verify_document.html', {'doc': context})

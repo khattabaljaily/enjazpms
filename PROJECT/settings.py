@@ -284,6 +284,8 @@ DEEPSEEK_MODEL   = 'deepseek-chat'
 # أمان الجلسة والكوكي وHSTS حسب وضع التشغيل (KT-10) — انظر PROJECT/security_settings.py
 from PROJECT.security_settings import security_settings as _security_settings
 globals().update(_security_settings(DEBUG, get_secret))
+# رموز QR القديمة (توقيع 20 حرفاً) تُقبل لمستند صدر قبل هذا التاريخ (KT-13) — يُضبط بتاريخ النشر
+DOC_VERIFY_LEGACY_BEFORE = get_secret('DOC_VERIFY_LEGACY_BEFORE', '2027-01-01')
 
 # ── Terms of Service ───────────────────────────────────────────
 TERMS_VERSION = '2026-06'
