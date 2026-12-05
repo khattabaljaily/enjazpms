@@ -324,7 +324,7 @@
                     <div class="cx-modal-body">
                         <div class="alert alert-danger d-none js-form-errors mb-4"></div>
 
-                        {# ── ١: معلومات أساسية ── #}
+                        {# ── 1: معلومات أساسية ── #}
                         <div class="cx-form-group-label">
                             <span class="cx-form-group-icon"><i class="fas fa-circle-info"></i></span> المعلومات الأساسية
                         </div>
@@ -409,7 +409,7 @@
                             <input type="hidden" id="units_json" name="units_json" value="">
                         </div>
 
-                        {# ── ٢: التسعير ── #}
+                        {# ── 2: التسعير ── #}
                         <div class="cx-form-group-label">
                             <span class="cx-form-group-icon"><i class="fas fa-tag"></i></span>
                             التسعير
@@ -483,7 +483,7 @@
                         </div>
                         {% endif %}
 
-                        {# ── ٣: المخزون ── #}
+                        {# ── 3: المخزون ── #}
                         <div class="cx-form-group-label">
                             <span class="cx-form-group-icon"><i class="fas fa-warehouse"></i></span> حدود المخزن
                         </div>
@@ -498,7 +498,7 @@
                             </div>
                         </div>
 
-                        {# ── ٤: خيارات متقدمة — تظهر فقط للأنواع التجارية التي تدعمها ── #}
+                        {# ── 4: خيارات متقدمة — تظهر فقط للأنواع التجارية التي تدعمها ── #}
                         {% if tenant_capabilities.has_expiry_dates or tenant_capabilities.has_batch_numbers or tenant_capabilities.has_serial_numbers %}
                         <div class="cx-form-group-label">
                             <span class="cx-form-group-icon"><i class="fas fa-sliders"></i></span> خيارات متقدمة
@@ -652,7 +652,7 @@
                         </div>
                         {% endif %}
 
-                        {# ── ٥: معلومات إضافية ── #}
+                        {# ── 5: معلومات إضافية ── #}
                         <div class="cx-form-group-label">
                             <span class="cx-form-group-icon"><i class="fas fa-list-check"></i></span> معلومات إضافية
                         </div>
