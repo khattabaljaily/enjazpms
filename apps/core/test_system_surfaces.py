@@ -140,9 +140,13 @@ class SystemSurfaceTests(TestCase):
         api = self.get(reverse('notifications:api'))
         self.assertEqual(api.status_code, 200)
         body = api.json()
-        self.assertEqual(body['unread'], 1)
-        self.assertEqual(len(body['items']), 1)
-        self.assertEqual(body['items'][0]['id'], own.id)
+        # KT-16: مولّد الإشعارات الآلية (مخزون منخفض…) قد يضيف إشعارات صحيحة لهذا المشترك؛ المطلوب هنا:
+        # إشعار المستخدم ظاهر، ولا شيء من مستأجر آخر.
+        ids = [item['id'] for item in body['items']]
+        self.assertIn(own.id, ids)
+        self.assertGreaterEqual(body['unread'], 1)
+        self.assertEqual(set(Notification.objects.filter(id__in=ids).values_list('tenant_id', flat=True)),
+                         {self.tenant.id})
 
         mark = self.post(reverse('notifications:mark_read', args=[own.id]))
         self.assertEqual(mark.status_code, 200)
