@@ -642,9 +642,9 @@ function saveSection(section, formId, btn) {
 })();
 
 // ── Country → Timezone / Currency ────────────────────────────────
-var COUNTRY_TIMEZONE_MAP = {{ country_timezone_map_json|safe }};
-var COUNTRY_CURRENCY_MAP = {{ country_currency_map_json|safe }};
-var CURRENCY_AR          = {{ currency_ar_json|safe }};
+var COUNTRY_TIMEZONE_MAP = {{ country_timezone_map_json|js_json }};
+var COUNTRY_CURRENCY_MAP = {{ country_currency_map_json|js_json }};
+var CURRENCY_AR          = {{ currency_ar_json|js_json }};
 
 function updateTenantTimezone() {
     var sel = document.getElementById('tenantCountrySelect');

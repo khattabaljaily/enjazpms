@@ -372,7 +372,7 @@ document.querySelectorAll('input[type=file]').forEach(fi => {
 
 // ── Auto-select currency based on timezone ─────────────────────
 (function () {
-    const TZ_CURRENCY = {{ timezone_currency_map_json|safe }};
+    const TZ_CURRENCY = {{ timezone_currency_map_json|js_json }};
     const tzSel  = document.getElementById('defaultTimezoneSelect');
     const curSel = document.getElementById('defaultCurrencySelect');
     if (!tzSel || !curSel) return;

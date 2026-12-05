@@ -498,7 +498,11 @@ def item_create_from_catalog(request):
         master_drug=drug, is_active=True,
     )
     if request.FILES.get('image'):
-        item.image = request.FILES['image']
+        from apps.core.uploads import clean_image_upload
+        try:
+            item.image = clean_image_upload(request.FILES['image'])
+        except ValueError as exc:
+            return JsonResponse({'success': False, 'message': str(exc)}, status=400)
     elif drug.image:
         from django.core.files.base import ContentFile
         drug.image.open('rb')

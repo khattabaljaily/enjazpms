@@ -319,8 +319,8 @@
         bodyFont: { size: 12 }
     };
 
-    const planData    = {{ stats.plan_distribution_json|safe }};
-    const versionData = {{ stats.version_distribution_json|safe }};
+    const planData    = {{ stats.plan_distribution_json|js_json }};
+    const versionData = {{ stats.version_distribution_json|js_json }};
     const statusData  = [
         { name: 'نشط ومشترك',     value: Math.max(0, {{ stats.active_clients }} - {{ stats.expired_clients }}) },
         { name: 'منتهي الاشتراك', value: {{ stats.expired_clients }} },

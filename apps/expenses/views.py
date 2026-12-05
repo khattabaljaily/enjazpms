@@ -1,5 +1,6 @@
 import json
 from decimal import Decimal, InvalidOperation
+from apps.core.numbers import parse_money
 
 from apps.accounts.activity_service import log_activity
 from apps.circulars.services import publish_changes, publish_simple, snap, discount_threshold
@@ -297,12 +298,9 @@ def _process_expense_post(request, tenant, expense):
         return _err('التصنيف غير صالح')
 
     try:
-        amount_str = convert_arabic_numerals(data.get('amount', '0'))
-        amount = Decimal(str(amount_str))
-        if amount <= 0:
-            raise ValueError
-    except (InvalidOperation, ValueError):
-        return _err('المبلغ غير صالح')
+        amount = parse_money(convert_arabic_numerals(data.get('amount', '0')))
+    except ValueError as exc:
+        return _err(str(exc))
 
     description = (data.get('description') or '').strip()
     if not description:

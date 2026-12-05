@@ -173,10 +173,10 @@
         new Chart(mnCtx, {
             type: 'bar',
             data: {
-                labels: {{ monthly_labels_json|safe }},
+                labels: {{ monthly_labels_json|js_json }},
                 datasets: [{
                     label: 'مشترك جديد',
-                    data: {{ monthly_new_json|safe }},
+                    data: {{ monthly_new_json|js_json }},
                     backgroundColor: 'rgba(246,168,33,0.7)',
                     borderRadius: 6,
                 }]

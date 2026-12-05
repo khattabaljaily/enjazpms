@@ -644,11 +644,7 @@ class PasswordResetForm(forms.Form):
         })
     )
 
-    def clean_email(self):
-        email = self.cleaned_data.get('email')
-        if not User.objects.filter(email=email, is_active=True).exists():
-            raise ValidationError('لا يوجد حساب بهذا البريد الإلكتروني')
-        return email
+    # لا يتحقق من وجود الحساب هنا عمداً: الرد يجب أن يتطابق للمسجّل وغيره (KT-09). الإرسال في العرض.
 
 
 class SetPasswordForm(forms.Form):

@@ -208,7 +208,7 @@
 const ITEM_SEARCH_URL = "{% url 'items:search_api' %}";
 const FORM_ACTION = "{{ action|default:'create' }}";
 const INVOICE_ID = "{{ invoice.id|default:'' }}";
-const EXISTING_LINES = {{ existing_lines|default:'[]'|safe }};
+const EXISTING_LINES = {{ existing_lines|default:'[]'|js_json }};
 const SUPPLIERS_DATA = [
     { id: '', name: '— بدون مورد —' },
     {% for s in suppliers %}{ id: '{{ s.id }}', name: '{{ s.name|escapejs }}' },{% endfor %}

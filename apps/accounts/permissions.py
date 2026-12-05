@@ -153,7 +153,7 @@ def get_scope_excluded_permission_keys(excluded_scope, central=False):
 
 # مفاتيح حساسة لا يحصل عليها مشرف الفرع تلقائياً مع بقية صلاحيات فرعه: تُمنح له
 # (ولغيره) صراحةً فقط عبر مجموعة صلاحيات يحددها مدير النشاط.
-SUPERVISOR_GRANT_ONLY_KEYS = frozenset({'view_cost_prices'})
+SUPERVISOR_GRANT_ONLY_KEYS = frozenset({'view_cost_prices', 'free_discount'})
 
 
 def get_branch_supervisor_permission_keys(central=False):

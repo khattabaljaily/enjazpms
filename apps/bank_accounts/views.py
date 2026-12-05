@@ -1,5 +1,6 @@
 import json
 from decimal import Decimal, InvalidOperation
+from apps.core.numbers import parse_money
 
 from apps.accounts.activity_service import log_activity
 from apps.circulars.services import publish_simple
@@ -535,14 +536,11 @@ def treasury_bank_transfer_api(request):
             raise ValueError
         treasury_id = int(payload['treasury_id'])
         bank_account_id = int(payload['bank_account_id'])
-        amount = Decimal(str(payload['amount']).replace(',', '.'))
+        amount = parse_money(payload['amount'])
         transfer_date = payload['transfer_date']
         notes = str(payload.get('notes', '')).strip()
     except (KeyError, ValueError, TypeError, InvalidOperation):
         return JsonResponse({'success': False, 'message': 'يرجى تعبئة جميع الحقول بشكل صحيح'}, status=400)
-
-    if amount <= 0:
-        return JsonResponse({'success': False, 'message': 'يجب أن يكون المبلغ أكبر من صفر'}, status=400)
 
     treasury = get_object_or_404(Treasury.objects.for_tenant(tenant), pk=treasury_id)
     bank_account = get_object_or_404(BankAccount.objects.for_tenant(tenant), pk=bank_account_id)

@@ -1261,10 +1261,14 @@ def admin_settings_update_api(request):
         ps.platform_tagline = request.POST.get('platform_tagline', '').strip()
         ps.primary_color    = request.POST.get('primary_color', ps.primary_color).strip()
         ps.footer_text      = request.POST.get('footer_text', '').strip()
-        if 'platform_logo' in request.FILES:
-            ps.platform_logo = request.FILES['platform_logo']
-        if 'platform_favicon' in request.FILES:
-            ps.platform_favicon = request.FILES['platform_favicon']
+        from apps.core.uploads import clean_image_upload
+        try:
+            if 'platform_logo' in request.FILES:
+                ps.platform_logo = clean_image_upload(request.FILES['platform_logo'])
+            if 'platform_favicon' in request.FILES:
+                ps.platform_favicon = clean_image_upload(request.FILES['platform_favicon'], allow_ico=True)
+        except ValueError as exc:
+            return JsonResponse({'success': False, 'message': str(exc)}, status=400)
 
     elif section == 'maintenance':
         ps.maintenance_mode    = request.POST.get('maintenance_mode') == 'true'
@@ -1775,13 +1779,13 @@ def tenant_logo_upload_api(request):
     if 'logo' not in request.FILES:
         return JsonResponse({'success': False, 'message': 'لم يتم اختيار ملف'}, status=400)
 
-    uploaded = request.FILES['logo']
-    allowed = ('image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml')
-    if uploaded.content_type not in allowed:
-        return JsonResponse({'success': False, 'message': 'صيغة الملف غير مدعومة'}, status=400)
-
-    ext = os.path.splitext(uploaded.name)[1].lower() or '.png'
-    new_name = f'tenant_{tenant.pk}{ext}'
+    # لا ثقة بترويسة Content-Type ولا بالامتداد ولا بـSVG (فيه سكربتات): المحتوى يُفحص بـPillow (KT 3.6)
+    from apps.core.uploads import clean_image_upload
+    try:
+        uploaded = clean_image_upload(request.FILES['logo'])
+    except ValueError as exc:
+        return JsonResponse({'success': False, 'message': str(exc)}, status=400)
+    new_name = f'tenant_{tenant.pk}{os.path.splitext(uploaded.name)[1]}'
 
     # حذف الشعار القديم من القرص إن وجد
     if tenant.logo:

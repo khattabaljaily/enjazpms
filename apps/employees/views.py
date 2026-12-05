@@ -32,6 +32,12 @@ def _err(msg, status=400):
     return JsonResponse({'success': False, 'message': msg}, status=status)
 
 
+def _salary_amount(val, label='الراتب الأساسي'):
+    """الراتب رقم منتهٍ غير سالب؛ والنص غير الرقمي يُرفض بدل أن يُحفظ صفراً بصمت (KT)."""
+    from apps.core.numbers import parse_money
+    return parse_money(convert_arabic_numerals(str(val if val not in (None, '') else '0').strip()), label, positive=False)
+
+
 def _dec(val):
     try:
         return Decimal(str(convert_arabic_numerals(str(val or '0').strip()) or '0'))
@@ -139,6 +145,10 @@ def employee_create(request):
     name = (data.get('name') or '').strip()
     if not name:
         return _err('اسم الموظف مطلوب')
+    try:
+        base_salary_value = _salary_amount(data.get('base_salary', 0))
+    except ValueError as exc:
+        return _err(str(exc))
 
     emp = Employee.objects.create(
         tenant=tenant,
@@ -148,7 +158,7 @@ def employee_create(request):
         position=(data.get('position') or '').strip(),
         department=(data.get('department') or '').strip(),
         salary_type=data.get('salary_type', 'fixed'),
-        base_salary=_dec(data.get('base_salary', 0)),
+        base_salary=base_salary_value,
         hire_date=data.get('hire_date') or None,
         notes=(data.get('notes') or '').strip(),
         created_by=request.user,
@@ -174,13 +184,17 @@ def employee_update(request, pk):
     if not name:
         return _err('اسم الموظف مطلوب')
 
+    try:
+        base_salary_value = _salary_amount(data.get('base_salary', emp.base_salary))
+    except ValueError as exc:
+        return _err(str(exc))
     salary_before = snap(emp, SALARY_LABELS)
     emp.name        = name
     emp.phone       = (data.get('phone') or '').strip()
     emp.position    = (data.get('position') or '').strip()
     emp.department  = (data.get('department') or '').strip()
     emp.salary_type = data.get('salary_type', emp.salary_type)
-    emp.base_salary = _dec(data.get('base_salary', emp.base_salary))
+    emp.base_salary = base_salary_value
     emp.hire_date   = data.get('hire_date') or None
     emp.is_active   = bool(data.get('is_active', emp.is_active))
     emp.notes       = (data.get('notes') or '').strip()
@@ -415,7 +429,10 @@ def advance_cancel(request, pk):
         return _err('السلفة مخصومة ضمن كشف راتب — لا يمكن إلغاؤها')
     if adv.status == 'cancelled':
         return _err('السلفة ملغاة مسبقاً')
-    adv.cancel()
+    try:
+        adv.cancel()
+    except ValueError as exc:
+        return _err(str(exc))
     log_activity(request, 'cancel', f'إلغاء سلفة: {adv.employee.name} — {adv.amount}')
     publish_simple(request, 'employee.advance_cancel', 'ألغى سلفة للموظف', adv.employee.name, extra=f'المبلغ: {adv.amount}')
     return JsonResponse({'success': True})
@@ -550,7 +567,10 @@ def salary_create(request):
             treasury = get_object_or_404(operational_money_accounts(Treasury.objects.for_tenant(tenant), request), pk=treasury_id, is_hard_currency=False)
             enforce_branch_ownership(request, treasury)
 
-    base_salary = _dec(data.get('base_salary', emp.base_salary))
+    try:
+        base_salary = _salary_amount(data.get('base_salary', emp.base_salary))
+    except ValueError as exc:
+        return _err(str(exc))
     advance_ids = data.get('selected_advance_ids') or []
     incentive_ids = data.get('selected_incentive_ids') or []
 
@@ -601,7 +621,10 @@ def salary_cancel(request, pk):
     enforce_branch_ownership(request, sp, field='employee__branch')
     if sp.status == 'cancelled':
         return _err('الكشف ملغى مسبقاً')
-    sp.cancel()
+    try:
+        sp.cancel()
+    except ValueError as exc:
+        return _err(str(exc))
     log_activity(request, 'cancel', f'إلغاء راتب: {sp.employee.name} — {sp.period_start}')
     publish_simple(request, 'employee.salary_cancel', 'ألغى كشف راتب للموظف', sp.employee.name, extra=f'الفترة: {sp.period_start}')
     return JsonResponse({'success': True})
@@ -853,7 +876,10 @@ def incentive_cancel(request, pk):
     enforce_branch_ownership(request, inc, field='employee__branch')
     if inc.status == 'cancelled':
         return _err('الحافز ملغى مسبقاً')
-    inc.cancel()
+    try:
+        inc.cancel()
+    except ValueError as exc:
+        return _err(str(exc))
     log_activity(request, 'cancel', f'إلغاء حافز: {inc.employee.name} — {inc.description}')
     return JsonResponse({'success': True})
 

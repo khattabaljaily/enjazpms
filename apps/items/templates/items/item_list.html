@@ -1096,7 +1096,7 @@
     'use strict';
 
     const hasPerm = window.hasPerm || (function(){ return false; });
-    const CURRENCY_SYMBOLS = {{ currency_symbols_json|safe }};
+    const CURRENCY_SYMBOLS = {{ currency_symbols_json|js_json }};
     function curSym(code) { return CURRENCY_SYMBOLS[(code || '').toUpperCase()] || code || ''; }
 
     {% if hc_mode %}

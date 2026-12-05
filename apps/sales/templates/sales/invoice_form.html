@@ -447,11 +447,11 @@ const CAP = {
 };
 
 {% if existing_lines %}
-const EXISTING_LINES = {{ existing_lines|safe }};
+const EXISTING_LINES = {{ existing_lines|js_json }};
 {% else %}
 const EXISTING_LINES = [];
 {% endif %}
-const EXISTING_INSURANCE = {{ existing_insurance|default:"null"|safe }};
+const EXISTING_INSURANCE = {{ existing_insurance|default:"null"|js_json }};
 let existingInsuranceApplied = false;
 
 // ────────────────────────────────────────────────────────────────

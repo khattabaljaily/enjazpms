@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from decimal import Decimal
+from apps.core.numbers import parse_money
 import csv
 import io
 import json
@@ -625,7 +626,7 @@ def supplier_payment_create_api(request):
     try:
         body = json.loads(request.body.decode('utf-8') if isinstance(request.body, bytes) else request.body)
         supplier_id = int(body.get('supplier_id'))
-        amount = Decimal(str(body.get('amount')))
+        amount_raw = body.get('amount')
         payment_date = body.get('payment_date') or timezone.localdate().isoformat()
         method = body.get('method', 'cash')
         treasury_id = body.get('treasury_id')
@@ -634,11 +635,13 @@ def supplier_payment_create_api(request):
         notes = str(body.get('notes', '') or '').strip()
         exchange_rate_input = body.get('exchange_rate')
         pay_in_hc = bool(body.get('pay_in_hc', False))
-    except (TypeError, ValueError, json.JSONDecodeError) as e:
-        return _json_error(f'بيانات الدفعة غير صالحة: {e}')
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return _json_error('بيانات الدفعة غير صالحة: تأكد من المورد والمبلغ وطريقة الدفع.')
 
-    if amount <= 0:
-        return _json_error('المبلغ يجب أن يكون أكبر من الصفر')
+    try:
+        amount = parse_money(amount_raw)
+    except ValueError as exc:
+        return _json_error(str(exc))
 
     supplier = get_object_or_404(Supplier.objects.for_tenant(tenant), pk=supplier_id)
     enforce_branch_ownership(request, supplier)

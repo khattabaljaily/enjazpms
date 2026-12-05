@@ -880,10 +880,14 @@ def edit_confirmed_invoice(invoice: SaleInvoice, header_data: dict,
     if hasattr(invoice, 'insurance_claim') and invoice.insurance_claim.status not in ('draft', 'cancelled'):
         raise ValueError('لا يمكن تعديل فاتورة مرتبطة بمطالبة تأمين نشطة — يجب إلغاء المطالبة أولاً.')
 
+    tenant = invoice.tenant
+
+    # التحقق قبل عكس أي أثر، فيبقى كل شيء على حاله إن رُفض التعديل (KT-02/06)
+    from .discount_policy import validate_lines
+    validate_lines(lines_data, tenant, user, header=header_data)
+
     from apps.insurance.services import discard_draft_claim
     discard_draft_claim(invoice)
-
-    tenant = invoice.tenant
 
     # ── الخطوة 1: عكس كل التأثيرات ─────────────────────
     _reverse_stock_movements(tenant, invoice)
@@ -1288,6 +1292,9 @@ def record_customer_payment(invoice: SaleInvoice, amount: Decimal,
     تسجيل دفعة جديدة من عميل على فاتورة آجلة (credit).
     يُحدِّث paid_amount ويُنشئ قيداً عكسياً في CustomerLedger.
     """
+    # مبلغ سالب أو صفر أو غير رقمي يُرفض قبل أي قفل أو أثر (KT-03/07)
+    if amount is None or not Decimal(str(amount)).is_finite() or Decimal(str(amount)) <= 0:
+        raise ValueError('المبلغ يجب أن يكون أكبر من الصفر.')
     tenant = invoice.tenant
 
     # قفل صف الفاتورة لمنع دفعتين متزامنتين من قراءة remaining_amount القديم
@@ -1652,6 +1659,10 @@ def build_invoice_from_post(tenant, stock, data: dict, lines_data: list,
     """
     from apps.customers.models import Customer
     from apps.items.models import Item
+    from .discount_policy import validate_lines
+
+    # التحقق قبل إنشاء أي سجل: كمية/سعر/خصم/ضريبة سالبة ومبالغ الدفع وأدنى سعر البيع (KT-02/06)
+    validate_lines(lines_data, tenant, user, header=data)
 
     customer = None
     if data.get('customer_id'):
@@ -1754,6 +1765,10 @@ def build_quote_from_post(tenant, user, post_data, lines_data, instance=None):
     """
     from apps.stocks.models import Stock
     from apps.customers.models import Customer
+
+    # قواعد صلبة فقط للعرض؛ أدنى سعر البيع يُفرض عند تحويله إلى فاتورة (KT-02/06)
+    from .discount_policy import validate_lines
+    validate_lines(lines_data, tenant, user, header=post_data, check_min_price=False)
 
     stock = Stock.objects.get(id=post_data['stock_id'], tenant=tenant)
     customer = None

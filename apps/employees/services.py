@@ -95,7 +95,25 @@ def create_salary_payment(tenant, employee, period_start, period_end, base_salar
                            payment_method, treasury=None, bank_account=None,
                            bank_reference='', notes='', deductions_notes='', advance_ids=None,
                            incentive_ids=None, user=None):
-    from .models import EmployeeAdvance, EmployeeIncentive, EmployeeSalaryPayment
+    from .models import Employee, EmployeeAdvance, EmployeeIncentive, EmployeeSalaryPayment
+    from django.utils.dateparse import parse_date
+    from apps.core.numbers import parse_money
+
+    base_salary = parse_money(base_salary, 'الراتب الأساسي', positive=False)
+    start = parse_date(str(period_start)) if not hasattr(period_start, 'year') else period_start
+    end = parse_date(str(period_end)) if not hasattr(period_end, 'year') else period_end
+    if start is None or end is None:
+        raise ValueError('تاريخ بداية الفترة أو نهايتها غير صالح.')
+    if end < start:
+        raise ValueError('نهاية الفترة قبل بدايتها.')
+    # قفل صف الموظف يُسلسل إنشاء الكشوف المتزامنة له، فلا يمر كشفان لفترة واحدة (KT راتب مزدوج)
+    Employee.objects.select_for_update().get(pk=employee.pk)
+    overlap = (EmployeeSalaryPayment.objects.filter(tenant=tenant, employee=employee)
+               .exclude(status='cancelled').filter(period_start__lte=end, period_end__gte=start).first())
+    if overlap:
+        raise ValueError(
+            f'يوجد كشف راتب لهذا الموظف في فترة متداخلة ({overlap.period_start} إلى {overlap.period_end}). '
+            'ألغِه أولاً إن أردت إنشاء بديل عنه.')
 
     advance_ids = list(advance_ids or [])
     incentive_ids = list(incentive_ids or [])
@@ -120,7 +138,7 @@ def create_salary_payment(tenant, employee, period_start, period_end, base_salar
 
     sp = EmployeeSalaryPayment.objects.create(
         tenant=tenant, employee=employee, period_start=period_start, period_end=period_end,
-        base_salary=Decimal(str(base_salary)), bonus=bonus, advances_deducted=advances_deducted,
+        base_salary=base_salary, bonus=bonus, advances_deducted=advances_deducted,
         deductions=deductions, deductions_notes=deductions_notes, payment_method=payment_method,
         treasury=treasury, bank_account=bank_account, bank_reference=bank_reference, notes=notes,
         created_by=user, updated_by=user,

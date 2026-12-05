@@ -664,7 +664,12 @@ def manage_settings(request):
                 store.slug = new_slug
 
         if 'cover_image' in request.FILES:
-            store.cover_image = request.FILES['cover_image']
+            from apps.core.uploads import clean_image_upload
+            try:
+                store.cover_image = clean_image_upload(request.FILES['cover_image'])
+            except ValueError as exc:
+                messages.error(request, str(exc))
+                return redirect('store:manage_settings')
 
         store.save()
         messages.success(request, 'تم حفظ إعدادات المتجر بنجاح.')

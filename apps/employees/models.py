@@ -11,6 +11,18 @@ from apps.treasury.models import Treasury
 from apps.bank_accounts.models import BankAccount
 
 
+
+def _lock_and_check_status(instance, *, required=None, forbidden=(), message):
+    """
+    يقفل صف السجل ويعيد فحص حالته داخل المعاملة نفسها (اختبار خطاب KT-زمن/تزامن):
+    كان الفحص يقرأ الحالة بلا قفل، فتمر ستة طلبات متزامنة كلها وتُصرف الأموال ست مرات.
+    """
+    fresh = type(instance).objects.select_for_update().get(pk=instance.pk)
+    if (required is not None and fresh.status not in required) or fresh.status in forbidden:
+        raise ValueError(message)
+    instance.status = fresh.status
+
+
 class Employee(TenantMixin):
     # عزل تلقائي بفرع الطلب (BranchScopedManager)؛ unscoped للتعامل عبر كل الفروع
     objects = BranchScopedManager()
@@ -150,6 +162,7 @@ class EmployeeAdvance(TenantMixin):
         from apps.treasury.services import post_treasury_receipt
         from apps.bank_accounts.services import post_bank_account_receipt
         with transaction.atomic():
+            _lock_and_check_status(self, **dict(forbidden=('cancelled',), message='هذه السلفة ملغاة بالفعل.'))
             if self.payment_method == 'cash' and self.treasury_movement and self.treasury:
                 post_treasury_receipt(
                     tenant=self.tenant,
@@ -262,6 +275,7 @@ class EmployeeSalaryPayment(TenantMixin):
         from apps.treasury.services import post_treasury_disbursement
         from apps.bank_accounts.services import post_bank_account_disbursement
         with transaction.atomic():
+            _lock_and_check_status(self, **dict(required=('draft',), message='تم دفع هذا الكشف أو إلغاؤه من جلسة أخرى.'))
             # تحقّق أن advances_deducted/bonus/deductions (المحسوبة عند إنشاء
             # المسودة) لا تزال متّسقة مع حالة السلف/الحوافز المرتبطة فعلياً —
             # قد تتغيّر حالة سلفة أو حافز مرتبط (إلغاء يدوي مثلاً) بين إنشاء
@@ -332,6 +346,7 @@ class EmployeeSalaryPayment(TenantMixin):
         from apps.treasury.services import post_treasury_receipt
         from apps.bank_accounts.services import post_bank_account_receipt
         with transaction.atomic():
+            _lock_and_check_status(self, **dict(forbidden=('cancelled',), message='هذا الكشف ملغى بالفعل.'))
             if self.payment_method == 'cash' and self.treasury_movement and self.treasury and self.total_due > 0:
                 post_treasury_receipt(
                     tenant=self.tenant,
@@ -437,6 +452,7 @@ class EmployeeIncentive(TenantMixin):
         from apps.treasury.services import post_treasury_disbursement
         from apps.bank_accounts.services import post_bank_account_disbursement
         with transaction.atomic():
+            _lock_and_check_status(self, **dict(required=('pending',), message='تم دفع هذا الحافز أو إلغاؤه من جلسة أخرى.'))
             self.status = 'paid'
             self.save(update_fields=['status', 'updated_at'])
 
@@ -474,6 +490,7 @@ class EmployeeIncentive(TenantMixin):
         from apps.treasury.services import post_treasury_receipt
         from apps.bank_accounts.services import post_bank_account_receipt
         with transaction.atomic():
+            _lock_and_check_status(self, **dict(forbidden=('cancelled',), message='هذا الحافز ملغى بالفعل.'))
             if self.payment_method == 'cash' and self.treasury_movement and self.treasury and self.type == 'bonus':
                 post_treasury_receipt(
                     tenant=self.tenant,

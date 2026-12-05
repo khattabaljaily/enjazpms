@@ -17,6 +17,14 @@ from .matching import normalize_text, merge_strength_into_name
 from .models import MasterCategory, MasterDrug, MasterDrugAlias, CatalogImportBatch, CatalogImportRow
 
 
+
+def _clean_optional_image(uploaded):
+    """صورة اختيارية: None إن لم تُرفع، ومعالَجة آمنة إن رُفعت (ValueError برسالة عربية)."""
+    if not uploaded:
+        return None
+    from apps.core.uploads import clean_image_upload
+    return clean_image_upload(uploaded)
+
 def _is_platform_staff(user):
     return user.is_superuser or getattr(user, 'is_platform_staff', False)
 
@@ -244,7 +252,11 @@ def master_drug_detail(request, pk):
             drug.track_batch = bool(request.POST.get('track_batch'))
             drug.track_serial = bool(request.POST.get('track_serial'))
             if request.FILES.get('image'):
-                drug.image = request.FILES['image']
+                from apps.core.uploads import clean_image_upload
+                try:
+                    drug.image = clean_image_upload(request.FILES['image'])
+                except ValueError as exc:
+                    return JsonResponse({'success': False, 'message': str(exc)}, status=400)
             category_name = request.POST.get('category', '').strip()
             if category_name:
                 drug.category, _ = MasterCategory.objects.get_or_create(name=category_name)
@@ -297,6 +309,10 @@ def master_drug_create(request):
         generic_name = request.POST.get('generic_name', '').strip()
         if not generic_name:
             return render(request, 'catalog/master_drug_create.html', {'error': 'الاسم العلمي مطلوب'})
+        try:
+            clean_image = _clean_optional_image(request.FILES.get('image'))
+        except ValueError as exc:   # صورة غير صالحة: رسالة عربية بدل خطأ 500
+            return render(request, 'catalog/master_drug_create.html', {'error': str(exc)})
         category_name = request.POST.get('category', '').strip()
         category = MasterCategory.objects.get_or_create(name=category_name)[0] if category_name else None
         drug = MasterDrug.objects.create(
@@ -312,7 +328,7 @@ def master_drug_create(request):
             track_expiry=bool(request.POST.get('track_expiry')),
             track_batch=bool(request.POST.get('track_batch')),
             track_serial=bool(request.POST.get('track_serial')),
-            image=request.FILES.get('image'),
+            image=clean_image,
             created_by=request.user, updated_by=request.user,
         )
         trade_name = request.POST.get('trade_name', '').strip()

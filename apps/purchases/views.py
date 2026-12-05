@@ -424,6 +424,12 @@ def _process_order_post(request, tenant, invoice):
         except (KeyError, InvalidOperation, ValueError):
             return _json_error('بيانات البنود غير صالحة')
 
+    from .input_rules import validate_purchase_input
+    try:
+        validate_purchase_input(lines_data, payment_method, cash_amount, bank_amount)
+    except ValueError as exc:
+        return _json_error(str(exc))
+
     try:
         stock = Stock.objects.get(id=header.get('stock_id'), tenant=tenant)
     except (Stock.DoesNotExist, ValueError, TypeError):

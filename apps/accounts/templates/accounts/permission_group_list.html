@@ -240,11 +240,11 @@
 
 {% block extra_js %}
 <script>
-  window.PERMISSION_SCHEMA = {{ permission_schema|safe }};
-  window.USERS_LIST = {{ users|safe }};
+  window.PERMISSION_SCHEMA = {{ permission_schema|js_json }};
+  window.USERS_LIST = {{ users|js_json }};
   window.IS_ENTERPRISE_TENANT = {{ is_enterprise_tenant|yesno:"true,false" }};
-  window.GROUP_SCOPE_EXCLUDED = {{ group_scope_excluded|default:"{}"|safe }};
-  window.GROUP_SCOPE_EXCLUDED_KEYS = {{ group_scope_excluded_keys|default:"{}"|safe }};
+  window.GROUP_SCOPE_EXCLUDED = {{ group_scope_excluded|default:"{}"|js_json }};
+  window.GROUP_SCOPE_EXCLUDED_KEYS = {{ group_scope_excluded_keys|default:"{}"|js_json }};
 </script>
 <script src="{% static 'js/permission_groups.js' %}?v=3.2"></script>
 {% endblock %}

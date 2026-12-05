@@ -161,10 +161,13 @@ def post_bank_account_transfer(
 ):
     """يُنشئ تحويلاً بين حسابين بنكيين: خصم من المصدر وإيداع في الوجهة."""
     from .models import BankAccountTransfer
+    from apps.core.transfer_rules import check_transfer
 
-    from_amount = Decimal(str(from_amount))
-    to_amount = Decimal(str(to_amount))
-    exchange_rate = Decimal(str(exchange_rate))
+    if from_account.pk == to_account.pk:
+        raise ValueError('لا يمكن التحويل إلى الحساب البنكي نفسه.')
+    same_currency = (from_account.currency or tenant.currency) == (to_account.currency or tenant.currency)
+    from_amount, to_amount, exchange_rate = check_transfer(
+        from_amount, to_amount, exchange_rate, same_kind=same_currency, expected_to=lambda a, r: a * r)
 
     from_currency = from_account.currency or tenant.currency
     to_currency = to_account.currency or tenant.currency

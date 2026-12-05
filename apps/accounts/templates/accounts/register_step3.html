@@ -163,7 +163,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // ── Plan → allowed version types / stock limit ─────────────
-    const PLAN_LIMITS = {{ plan_limits_json|safe }};
+    const PLAN_LIMITS = {{ plan_limits_json|js_json }};
     const planField = document.querySelector('#{{ form.subscription_plan.id_for_label }}');
     const versionTypeField = document.querySelector('#{{ form.version_type.id_for_label }}');
     const versionTypeHint = document.createElement('small');
@@ -211,8 +211,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // ── Auto-select currency ──────────────────────────────────
-    const TZ_CURRENCY = {{ timezone_currency_map_json|safe }};
-    const CURRENCY_AR = {{ currency_ar_json|safe }};
+    const TZ_CURRENCY = {{ timezone_currency_map_json|js_json }};
+    const CURRENCY_AR = {{ currency_ar_json|js_json }};
     const tzSel         = document.querySelector('select[name="timezone"]');
     const curDisplay    = document.getElementById('currencyDisplay');
     const curCode       = document.getElementById('currencyCode');

@@ -3,6 +3,7 @@ Views للحسابات - التسجيل وتسجيل الدخول
 """
 import json
 
+import logging
 from apps.core.utils import dt_ordering
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
@@ -661,6 +662,12 @@ def registration_request_api(request):
     if request.method != 'POST':
         return _json_error('الطريقة غير مسموحة', status=405)
 
+    from apps.core import ratelimit
+    ip = ratelimit.client_ip(request)
+    k_ip = f'regreq-ip:{ip}'
+    if ratelimit.is_limited(k_ip, ratelimit.ip_limit(ip, 3), 3600):   # KT-09: كل طلب يُرسل بريداً إلى الإدارة
+        return _json_error('تجاوزت عدد طلبات التواصل المسموح بها. حاول مرة أخرى بعد ساعة.', status=429)
+
     form = RegistrationRequestForm(request.POST)
     if not form.is_valid():
         errors = _serialize_form_errors(form)
@@ -669,6 +676,7 @@ def registration_request_api(request):
             'message': _first_error_message(errors),
             'errors': errors,
         }, status=400, json_dumps_params={'ensure_ascii': False})
+    ratelimit.record(k_ip)
 
     data = form.cleaned_data
     version_label = dict(RegistrationRequestForm.VERSION_CHOICES).get(data['version_type'], data['version_type'])
@@ -1205,39 +1213,44 @@ def password_reset_request(request):
     if request.method == 'POST':
         form = PasswordResetForm(request.POST)
         if form.is_valid():
+            from apps.core import ratelimit
             email = form.cleaned_data['email']
-            user = User.objects.get(email=email)
-
-            # Generate token
-            uid = urlsafe_base64_encode(force_bytes(user.pk))
-            token = default_token_generator.make_token(user)
-
-            # Send email
-            reset_url = request.build_absolute_uri(
-                reverse('accounts:password_reset_confirm', kwargs={'uidb64': uid, 'token': token})
-            )
-
-            from apps.core.branding import get_brand_name
-            subject = f'إعادة تعيين كلمة المرور - منصة {get_brand_name()}'
-            message = render_to_string('accounts/email/password_reset_email.html', {
-                'user': user,
-                'reset_url': reset_url,
-                'app_name': get_brand_name(),
-            })
-
-            try:
-                send_mail(
-                    subject=subject,
-                    message='',  # Empty for HTML email
-                    html_message=message,
-                    from_email=None,  # Use DEFAULT_FROM_EMAIL
-                    recipient_list=[email],
-                    fail_silently=False,
-                )
-                messages.success(request, 'تم إرسال رابط إعادة التعيين إلى بريدك الإلكتروني')
-                # Stay on the same page instead of redirecting to login
-            except Exception as e:
-                messages.error(request, 'حدث خطأ في إرسال البريد الإلكتروني. يرجى المحاولة لاحقاً')
+            # حد الطلبات لكل بريد ولكل عنوان، يُحسب سواء وُجد الحساب أم لا (KT-09: لا كشف لوجود الحساب ولا إغراق للبريد)
+            k_email = f'reset:{ratelimit.normalize_identity(email)}'
+            ip = ratelimit.client_ip(request)
+            k_ip = f'reset-ip:{ip}'
+            if ratelimit.is_limited(k_email, 3, 3600) or ratelimit.is_limited(k_ip, ratelimit.ip_limit(ip, 10), 3600):
+                messages.error(request, 'تجاوزت عدد طلبات استعادة كلمة المرور المسموح بها. حاول مرة أخرى بعد ساعة.')
+            else:
+                ratelimit.record(k_email)
+                ratelimit.record(k_ip)
+                user = User.objects.filter(email=email, is_active=True).first()
+                if user is not None:
+                    uid = urlsafe_base64_encode(force_bytes(user.pk))
+                    token = default_token_generator.make_token(user)
+                    reset_url = request.build_absolute_uri(
+                        reverse('accounts:password_reset_confirm', kwargs={'uidb64': uid, 'token': token})
+                    )
+                    from apps.core.branding import get_brand_name
+                    subject = f'إعادة تعيين كلمة المرور - منصة {get_brand_name()}'
+                    message = render_to_string('accounts/email/password_reset_email.html', {
+                        'user': user,
+                        'reset_url': reset_url,
+                        'app_name': get_brand_name(),
+                    })
+                    try:
+                        send_mail(
+                            subject=subject,
+                            message='',  # Empty for HTML email
+                            html_message=message,
+                            from_email=None,  # Use DEFAULT_FROM_EMAIL
+                            recipient_list=[email],
+                            fail_silently=False,
+                        )
+                    except Exception:
+                        logging.getLogger(__name__).exception('password reset mail failed')
+                # الرسالة نفسها دائماً: لا تكشف هل البريد مسجل (KT-09)
+                messages.success(request, 'إن كان البريد مسجلاً لدينا فقد أُرسل إليه رابط إعادة التعيين.')
 
     else:
         form = PasswordResetForm()

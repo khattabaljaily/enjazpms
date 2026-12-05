@@ -19,6 +19,13 @@ def _plan_allows_ai(tenant) -> bool:
     return tenant is not None and tenant.plan_allows('ai_assistant')
 
 
+
+# حدود المساعد الذكي (قابلة للتعديل من هنا)
+AI_MAX_MESSAGE_CHARS = 4000
+AI_MAX_HISTORY_TURN_CHARS = 2000
+AI_PER_USER_PER_HOUR = 30
+AI_PER_TENANT_PER_DAY = 300
+
 @login_required
 @require_permission('use_ai_chat')
 @require_POST
@@ -35,17 +42,34 @@ def chat_api(request):
     user_message = (body.get("message") or "").strip()
     if not user_message:
         return JsonResponse({"error": "الرسالة فارغة"}, status=400)
+    if len(user_message) > AI_MAX_MESSAGE_CHARS:
+        return JsonResponse({"error": f"الرسالة أطول من الحد المسموح ({AI_MAX_MESSAGE_CHARS} حرفاً). اختصرها."}, status=400)
 
     history = body.get("history") or []
     if not isinstance(history, list):
         history = []
+    # كل دور في التاريخ يُقص (التكلفة تُحسب بالرموز) — اختبار خطاب KT
+    history = [
+        {**turn, "content": str(turn.get("content", ""))[:AI_MAX_HISTORY_TURN_CHARS]}
+        for turn in history[-10:] if isinstance(turn, dict)
+    ]
+
+    # حد الاستدعاءات المدفوعة لكل مستخدم ولكل مشترك (KT: 40 سؤالاً متتالياً وصلت كلها للمزوّد)
+    from apps.core import ratelimit
+    k_user = f"ai-user:{request.user.pk}"
+    k_tenant = f"ai-tenant:{getattr(tenant, 'pk', 0)}"
+    if (ratelimit.is_limited(k_user, AI_PER_USER_PER_HOUR, 3600)
+            or ratelimit.is_limited(k_tenant, AI_PER_TENANT_PER_DAY, 86400)):
+        return JsonResponse({"error": "بلغت الحد المسموح من أسئلة المساعد الذكي. حاول لاحقاً."}, status=429)
+    ratelimit.record(k_user)
+    ratelimit.record(k_tenant)
 
     try:
         reply = chat(user_message, history, tenant, request.user)
     except Exception as exc:
         import traceback
         logger.error("AI chat error: %s\n%s", exc, traceback.format_exc())
-        return JsonResponse({"error": f"خطأ داخلي: {exc}"}, status=500)
+        return JsonResponse({"error": "تعذّر إكمال الطلب الآن. حاول لاحقاً."}, status=500)
 
     preview = user_message[:150] + ('...' if len(user_message) > 150 else '')
     log_activity(request, 'استخدام المساعد الذكي', f'السؤال: {preview}', 'other')

@@ -1379,3 +1379,22 @@ class PlatformBroadcast(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class RateLimitHit(models.Model):
+    """
+    سجل محاولات للحد من الإساءة (اختبار خطاب KT-04: لا حد لتخمين كلمة المرور).
+    يُحفظ في قاعدة البيانات لا في ذاكرة العملية، فيصمد عبر عمليات gunicorn وإعادة التشغيل.
+    المفتاح مثل: login:<ip>:<user> أو reset-ip:<ip>. انظر apps/core/ratelimit.py.
+    """
+    key = models.CharField('المفتاح', max_length=190, db_index=True)
+    created_at = models.DateTimeField('الوقت', default=timezone.now, db_index=True)
+
+    class Meta:
+        db_table = 'rate_limit_hits'
+        verbose_name = 'محاولة محسوبة'
+        verbose_name_plural = 'المحاولات المحسوبة'
+        indexes = [models.Index(fields=['key', 'created_at'])]
+
+    def __str__(self):
+        return f'{self.key} @ {self.created_at:%Y-%m-%d %H:%M:%S}'

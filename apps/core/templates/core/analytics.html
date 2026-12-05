@@ -518,11 +518,11 @@
 
 {% block extra_js %}
 <script>
-const MONTHS   = {{ months_labels_json|safe }};
-const M_SALES  = {{ monthly_sales_json|safe }};
-const M_PURCH  = {{ monthly_purchases_json|safe }};
-const M_EXP    = {{ monthly_expenses_json|safe }};
-const M_PROFIT = {{ monthly_profit_json|safe }};
+const MONTHS   = {{ months_labels_json|js_json }};
+const M_SALES  = {{ monthly_sales_json|js_json }};
+const M_PURCH  = {{ monthly_purchases_json|js_json }};
+const M_EXP    = {{ monthly_expenses_json|js_json }};
+const M_PROFIT = {{ monthly_profit_json|js_json }};
 
 const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
 const gridColor = () => isDark() ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';

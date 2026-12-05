@@ -326,7 +326,7 @@
 
 {% block extra_js %}
 <script>
-    window.PERMISSION_GROUPS = {{ permission_groups|safe }};
+    window.PERMISSION_GROUPS = {{ permission_groups|js_json }};
     window.USER_PERMS = {
         edit:   {% if can.change %}true{% else %}false{% endif %},
         delete: {% if can.delete %}true{% else %}false{% endif %}

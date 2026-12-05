@@ -742,9 +742,9 @@
         new Chart(wCtx, {
             type: 'line',
             data: {
-                labels: {{ stats.weekly_labels_json|safe }},
+                labels: {{ stats.weekly_labels_json|js_json }},
                 datasets: [{
-                    data: {{ stats.weekly_sales_json|safe }},
+                    data: {{ stats.weekly_sales_json|js_json }},
                     fill: true,
                     backgroundColor: grad,
                     borderColor: '#c9840f',
@@ -786,11 +786,11 @@
         new Chart(rvCtx, {
             type: 'bar',
             data: {
-                labels: {{ stats.weekly_labels_json|safe }},
+                labels: {{ stats.weekly_labels_json|js_json }},
                 datasets: [
-                    { label: 'إيرادات', data: {{ stats.weekly_revenues_json|safe }},
+                    { label: 'إيرادات', data: {{ stats.weekly_revenues_json|js_json }},
                       backgroundColor: 'rgba(16,185,129,.75)', borderRadius: 5, barPercentage: .65, categoryPercentage: .85 },
-                    { label: 'مصروفات', data: {{ stats.weekly_expenses_json|safe }},
+                    { label: 'مصروفات', data: {{ stats.weekly_expenses_json|js_json }},
                       backgroundColor: 'rgba(239,68,68,.7)',  borderRadius: 5, barPercentage: .65, categoryPercentage: .85 }
                 ]
             },
@@ -819,7 +819,7 @@
     }
 
     /* ── Top Products Table ── */
-    const topProds = {{ stats.top_products_json|safe }};
+    const topProds = {{ stats.top_products_json|js_json }};
     const tbody = document.getElementById('topProductsBody');
     const empty = document.getElementById('topProductsEmpty');
     if (topProds.length) {
@@ -839,7 +839,7 @@
     }
 
     /* ── Low Stock Panel ── */
-    const lowStockData = {{ stats.low_stock_items_json|safe }};
+    const lowStockData = {{ stats.low_stock_items_json|js_json }};
     const panel = document.getElementById('lowStockPanel');
     if (lowStockData.length) {
         const html = lowStockData.map(s => `
@@ -861,7 +861,7 @@
     /* ── Expiring Soon Panel ── */
     const expiringPanel = document.getElementById('expiringPanel');
     if (expiringPanel) {
-        const expiringData = {{ stats.expiring_items_json|default:"[]"|safe }};
+        const expiringData = {{ stats.expiring_items_json|default:"[]"|js_json }};
         if (expiringData.length) {
             const html = expiringData.map(b => {
                 const days = b.days_to_expiry;

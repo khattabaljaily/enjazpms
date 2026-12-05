@@ -612,7 +612,7 @@
     }
 
     /* ── Currency symbols map ────────────────────────────────────── */
-    const CURRENCY_SYMBOLS = {{ currency_symbols_json|safe }};
+    const CURRENCY_SYMBOLS = {{ currency_symbols_json|js_json }};
     function curSym(code) {
         return CURRENCY_SYMBOLS[(code || '').toUpperCase()] || code || '';
     }

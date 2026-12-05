@@ -261,10 +261,10 @@
         new Chart(daCtx, {
             type: 'line',
             data: {
-                labels: {{ daily_labels_json|safe }},
+                labels: {{ daily_labels_json|js_json }},
                 datasets: [{
                     label: 'عدد العمليات',
-                    data: {{ daily_counts_json|safe }},
+                    data: {{ daily_counts_json|js_json }},
                     borderColor: '#c9840f',
                     backgroundColor: 'rgba(246,168,33,0.08)',
                     borderWidth: 2,

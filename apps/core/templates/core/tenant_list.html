@@ -670,7 +670,7 @@
     const urlApprove  = "{% url 'core:tenant_approve_api' 0 %}";
     const urlRenew    = "{% url 'core:tenant_renew_api' 0 %}";
     const urlLoginAs  = "{% url 'accounts:login_as_tenant_api' 0 %}";
-    const PLAN_LIMITS = {{ plan_limits_json|safe }};
+    const PLAN_LIMITS = {{ plan_limits_json|js_json }};
 
     function apiUrl(tpl, id) { return tpl.replace('/0/', '/' + id + '/'); }
 

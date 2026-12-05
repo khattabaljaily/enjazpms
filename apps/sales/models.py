@@ -392,6 +392,17 @@ class SaleInvoiceLine(TenantMixin):
         """يحسب مبالغ السطر ويحفظها (لا يستدعي save)."""
         qty = self.quantity or Decimal('0')
         price = self.unit_price or Decimal('0')
+        # شبكة أمان لكل مسار ينشئ بنوداً (الأساس في discount_policy.validate_lines) — KT-02/06
+        disc = self.discount_percent or Decimal('0')
+        tax = self.tax_rate or Decimal('0')
+        if not all(Decimal(str(v)).is_finite() for v in (qty, price, disc, tax)):
+            raise ValueError('أحد أرقام البند ليس رقماً صالحاً.')
+        if qty <= 0:
+            raise ValueError('كمية البند يجب أن تكون أكبر من الصفر.')
+        if price < 0 or disc < 0:
+            raise ValueError('سعر البند وخصمه لا يمكن أن يكونا سالبين.')
+        if tax < 0 or tax > 100:
+            raise ValueError('نسبة الضريبة يجب أن تكون بين 0 و100.')
         gross = qty * price
         disc_pct = self.discount_percent or Decimal('0')
         disc_amt = gross * (disc_pct / Decimal('100'))

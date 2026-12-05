@@ -25,6 +25,7 @@
 import json
 import re
 from decimal import Decimal, InvalidOperation
+from apps.core.numbers import parse_money
 from datetime import datetime, timedelta, date
 
 from django.contrib.auth.decorators import login_required
@@ -499,12 +500,11 @@ def _process_invoice_post(request, tenant, invoice):
                 'unit_id': int(ld['unit_id']) if ld.get('unit_id') else None,
                 'unit_factor': Decimal(str(ld.get('unit_factor', 1) or 1)),
             })
-        except (KeyError, InvalidOperation, ValueError) as e:
-            return _json_error(f'خطأ في بيانات البنود: {e}')
-    if not can_view_cost(request.user):
-        # لا يرى التكلفة فلا تصله ولا تُقبل منه: تُؤخذ من المنتج في الخادم
-        for ld in lines_data:
-            ld.pop('cost_price_snapshot', None)
+        except (KeyError, InvalidOperation, ValueError, TypeError):
+            return _json_error('بيانات البنود غير صالحة: تأكد من الصنف والكمية والسعر والخصم والضريبة.')
+    # التكلفة تُؤخذ من المنتج في الخادم دائماً ولا تُقبل من الطلب لأي دور (قرار المالك 2026-12-05)
+    for ld in lines_data:
+        ld.pop('cost_price_snapshot', None)
 
     try:
         stock = Stock.objects.get(id=header.get('stock_id'), tenant=tenant)
@@ -581,7 +581,9 @@ def _process_invoice_post(request, tenant, invoice):
                     # إعادة التأكيد تتم داخل edit_confirmed_invoice
                     return JsonResponse({'success': True, 'redirect': f'/sales/{inv.id}/'})
                 else:
-                    # draft edit
+                    # draft edit: التحقق قبل حذف البنود القديمة (KT-02/06)
+                    from .discount_policy import validate_lines
+                    validate_lines(lines_data, tenant, request.user, header=header)
                     invoice.lines.all().delete()
                     from apps.items.models import Item as _Item
                     for ld in lines_data:
@@ -876,14 +878,16 @@ def record_payment_ajax(request, pk):
     enforce_branch_ownership(request, invoice, field='stock__branch')
     try:
         body = json.loads(request.body)
-        amount = Decimal(str(body['amount']))
+        amount = parse_money(body['amount'])
         method = body.get('method', 'cash')
         date = body.get('date') or timezone.localdate().isoformat()
         reference = body.get('reference', '')
         notes = body.get('notes', '')
         bank_account_id = body.get('bank_account_id')
-    except (KeyError, InvalidOperation, json.JSONDecodeError) as e:
-        return _json_error(f'بيانات الدفعة غير صالحة: {e}')
+    except (KeyError, InvalidOperation, json.JSONDecodeError):
+        return _json_error('بيانات الدفعة غير صالحة: تأكد من المبلغ وطريقة الدفع.')
+    except ValueError as exc:
+        return _json_error(str(exc))
 
     bank_account = None
     if method == 'bank':
@@ -894,6 +898,7 @@ def record_payment_ajax(request, pk):
 
     try:
         record_customer_payment(invoice, amount, method, date, reference, notes, request.user, bank_account=bank_account)
+        invoice.refresh_from_db()  # الرد يعرض القيم بعد الدفعة لا قبلها (KT-14)
         return _json_ok(
             data={
                 'paid_amount': str(invoice.paid_amount),
@@ -2830,13 +2835,18 @@ def pos_checkout_api(request):
     enforce_branch_ownership(request, stock)
 
     payment_method = body.get('payment_method', 'cash')
-    cash_amount = Decimal(str(body.get('cash_amount', 0) or 0))
-    bank_amount = Decimal(str(body.get('bank_amount', 0) or 0))
+    try:
+        cash_amount = Decimal(str(body.get('cash_amount', 0) or 0))
+        bank_amount = Decimal(str(body.get('bank_amount', 0) or 0))
+        discount_value = Decimal(str(body.get('discount_value', 0) or 0))
+        if not (cash_amount.is_finite() and bank_amount.is_finite() and discount_value.is_finite()):
+            raise InvalidOperation
+    except InvalidOperation:
+        return _json_error('مبالغ الدفع أو الخصم ليست أرقاماً صالحة')
     bank_reference = body.get('bank_reference', '')
     bank_account_id = body.get('bank_account_id') or None
     customer_id = body.get('customer_id') or None
     discount_type = body.get('discount_type', 'fixed')
-    discount_value = Decimal(str(body.get('discount_value', 0) or 0))
     notes = body.get('notes', '')
     insurance_member_id = body.get('insurance_member_id') or None
     insurance_card_number = body.get('insurance_card_number', '') or ''
@@ -2852,9 +2862,8 @@ def pos_checkout_api(request):
             'tax_rate': ln.get('tax_rate', 0),
             'cost_price_snapshot': ln.get('cost_price', 0),
         })
-    if not can_view_cost(request.user):
-        for ld in lines_data:
-            ld.pop('cost_price_snapshot', None)
+    for ld in lines_data:  # التكلفة من الخادم دائماً
+        ld.pop('cost_price_snapshot', None)
 
     invoice_data = {
         'invoice_date': timezone.localdate(),

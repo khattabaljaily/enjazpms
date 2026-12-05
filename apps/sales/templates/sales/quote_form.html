@@ -289,7 +289,7 @@ const QUOTE_EDIT_URL = "{% if quote %}{% url 'sales:quote_edit' quote.pk %}{% en
 const CSRF = document.cookie.match('(^|;) ?csrftoken=([^;]*)(;|$)')?.[2] || '{{ csrf_token }}';
 
 {% if lines_json %}
-const EXISTING_LINES = {{ lines_json|safe }};
+const EXISTING_LINES = {{ lines_json|js_json }};
 {% else %}
 const EXISTING_LINES = [];
 {% endif %}

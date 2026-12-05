@@ -199,10 +199,15 @@ def post_treasury_transfer(
 ):
     """يُنشئ تحويلاً بين خزينتين: خصم من المصدر وإيداع في الوجهة."""
     from .models import TreasuryTransfer
+    from apps.core.transfer_rules import check_transfer
 
-    from_amount = Decimal(str(from_amount))
-    to_amount = Decimal(str(to_amount))
-    exchange_rate = Decimal(str(exchange_rate))
+    if from_treasury.pk == to_treasury.pk:
+        raise ValueError('لا يمكن التحويل إلى الخزينة نفسها.')
+    from_hc, to_hc = bool(from_treasury.is_hard_currency), bool(to_treasury.is_hard_currency)
+    # محلي ← صعب: المبلغ ÷ السعر؛ صعب ← محلي: المبلغ × السعر (كما تحسب الواجهة)
+    from_amount, to_amount, exchange_rate = check_transfer(
+        from_amount, to_amount, exchange_rate, same_kind=(from_hc == to_hc),
+        expected_to=(lambda a, r: a / r) if (not from_hc and to_hc) else (lambda a, r: a * r))
 
     from_currency = from_treasury.currency or tenant.currency
     to_currency = to_treasury.currency or tenant.currency

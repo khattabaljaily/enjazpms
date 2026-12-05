@@ -3,6 +3,7 @@ import io
 import json
 from django.db.models.deletion import ProtectedError
 from decimal import Decimal
+from apps.core.numbers import parse_money
 from apps.accounts.activity_service import log_activity
 from apps.circulars.services import publish_changes, publish_simple, snap, text, discount_threshold
 
@@ -572,18 +573,20 @@ def customer_payment_create_api(request):
     try:
         body = json.loads(request.body)
         customer_id = int(body.get('customer_id'))
-        amount = Decimal(str(body.get('amount')))
+        amount_raw = body.get('amount')
         payment_date = body.get('payment_date') or timezone.localdate().isoformat()
         method = body.get('method', 'cash')
         treasury_id = body.get('treasury_id')
         bank_account_id = body.get('bank_account_id')
         reference = str(body.get('reference', '') or '').strip()
         notes = str(body.get('notes', '') or '').strip()
-    except (TypeError, ValueError, json.JSONDecodeError) as e:
-        return _json_error(f'بيانات الدفعة غير صالحة: {e}')
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return _json_error('بيانات الدفعة غير صالحة: تأكد من العميل والمبلغ وطريقة الدفع.')
 
-    if amount <= 0:
-        return _json_error('المبلغ يجب أن يكون أكبر من الصفر')
+    try:
+        amount = parse_money(amount_raw)
+    except ValueError as exc:
+        return _json_error(str(exc))
 
     customer = get_object_or_404(Customer.objects.for_tenant(tenant), pk=customer_id)
     enforce_branch_ownership(request, customer)
