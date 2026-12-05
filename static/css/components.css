@@ -2377,3 +2377,13 @@ body:has(.navbar .dropdown-menu.show) .training-fab {
     .cx-table-wrap--stack tbody td.dataTables_empty { justify-content: center; }
     .cx-table-wrap--stack tbody td.dataTables_empty::before { content: none; }
 }
+
+/* ── حجز مساحة للأزرار العائمة (اختبار خطاب KT-35) ───────────────────────────
+   زر المساعد الذكي (يسار أسفل)، وزر المساعدة (يمين أسفل)، وزر دليل الاستخدام (فوقه على الجوال) ثابتة فوق المحتوى:
+   كانت تغطي زر «حذف» في آخر بطاقة على الجوال، وأرقام محور الرسم، وآخر بنود القائمة الجانبية («الدعم الفني»).
+   المحتوى والقائمة الجانبية ينتهيان الآن فوق منطقة الأزرار، فيمكن التمرير إلى آخر عنصر وهو مكشوف. */
+main .content { padding-bottom: 96px; }
+.sidebar { padding-bottom: 96px !important; }
+@media (max-width: 768px) {
+    main .content { padding-bottom: 170px; }
+}
