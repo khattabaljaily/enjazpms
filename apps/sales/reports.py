@@ -127,47 +127,42 @@ class SalesReportGenerator(BranchLabelMixin):
                 'data': detail_rows
             }
 
-        # Default: aggregated per-customer
-        customers = Customer.objects.filter(
-            tenant=self.tenant,
-            sale_invoices__status__in=SaleInvoice.REVENUE_STATUSES,
-            sale_invoices__invoice_date__gte=self.start_date,
-            sale_invoices__invoice_date__lte=self.end_date
-        ).distinct().prefetch_related('sale_invoices')
+        # Default: aggregated per-customer — تجميع واحد في القاعدة (KT-32: كان استعلامين أو أكثر لكل عميل)
+        from django.db.models import Count, Sum
+        invoices = filter_by_branch_strict(SaleInvoice.objects.filter(
+            tenant=self.tenant, customer__isnull=False,
+            status__in=SaleInvoice.REVENUE_STATUSES,
+            invoice_date__gte=self.start_date,
+            invoice_date__lte=self.end_date,
+        ), self.branch)
         if self.branch is not None:
-            customers = customers.filter(branch=self.branch)
+            invoices = invoices.filter(customer__branch=self.branch)
+        totals = {r['customer_id']: r for r in invoices.values('customer_id').annotate(
+            n=Count('id'), amount=Sum('grand_total'))}
+        quantities = dict(SaleInvoiceLine.objects.filter(invoice__in=invoices).values('invoice__customer_id')
+                          .annotate(q=Sum('quantity')).values_list('invoice__customer_id', 'q'))
+        customers = Customer.objects.in_bulk(list(totals))
 
         data = []
-        for customer in customers:
-            invoices = filter_by_branch_strict(customer.sale_invoices.filter(
-                status__in=SaleInvoice.REVENUE_STATUSES,
-                invoice_date__gte=self.start_date,
-                invoice_date__lte=self.end_date
-            ), self.branch)
-
-            total_amount = Decimal('0')
-            total_quantity = Decimal('0')
-
-            for invoice in invoices:
-                total_amount += invoice.grand_total or 0
-                for line in invoice.lines.all():
-                    total_quantity += line.quantity or 0
-
-            if invoices.exists():
-                data.append({
-                    'customer_id': customer.id,
-                    'customer_name': self._party(customer),
-                    'invoice_count': format_number(invoices.count(), 0),
-                    'total_quantity': format_number(float(total_quantity), 2),
-                    'total_amount': format_number(float(total_amount), 2),
-                    'avg_invoice_amount': format_number(float(total_amount / invoices.count()), 2),
-                })
-
+        for cid, row in totals.items():
+            total_amount = row['amount'] or Decimal('0')
+            count = row['n']
+            data.append({
+                'customer_id': cid,
+                'customer_name': self._party(customers.get(cid)),
+                'invoice_count': format_number(count, 0),
+                'total_quantity': format_number(float(quantities.get(cid) or 0), 2),
+                'total_amount': format_number(float(total_amount), 2),
+                'avg_invoice_amount': format_number(float(total_amount / count) if count else 0, 2),
+                '_sort': total_amount,
+            })
+        # ترتيب رقمي (كان بالنص المنسّق فيأتي 9,000 قبل 10,000)
+        data.sort(key=lambda x: x.pop('_sort'), reverse=True)
         return {
             'period': {'start': self.start_date, 'end': self.end_date},
-            'data': sorted(data, key=lambda x: x['total_amount'], reverse=True)
+            'data': data,
         }
-    
+
     def get_by_item_report(self, item_id=None):
         """تقرير المبيعات حسب المنتج — يدعم التفصيل لمنتج واحد"""
         from apps.core.utils import filter_by_branch_strict
@@ -213,42 +208,43 @@ class SalesReportGenerator(BranchLabelMixin):
                 'data': data,
             }
 
-        items = Item.objects.filter(
-            tenant=self.tenant,
-            sale_lines__invoice__status__in=SaleInvoice.REVENUE_STATUSES,
-            sale_lines__invoice__invoice_date__gte=self.start_date,
-            sale_lines__invoice__invoice_date__lte=self.end_date
-        ).distinct().prefetch_related('sale_lines')
+        # تجميع واحد في القاعدة (KT-32: كان استعلامين أو أكثر لكل صنف)
+        from django.db.models import Count, DecimalField, ExpressionWrapper, F, Sum
+        lines = filter_by_branch_strict(SaleInvoiceLine.objects.filter(
+            invoice__tenant=self.tenant,
+            invoice__status__in=SaleInvoice.REVENUE_STATUSES,
+            invoice__invoice_date__gte=self.start_date,
+            invoice__invoice_date__lte=self.end_date,
+        ), self.branch, field='invoice__stock__branch')
+        amount_expr = ExpressionWrapper(F('quantity') * F('unit_price'),
+                                        output_field=DecimalField(max_digits=28, decimal_places=6))
+        rows = lines.values('item_id').annotate(q=Sum('quantity'), amount=Sum(amount_expr), n=Count('id'))
+        items = Item.objects.select_related('unit').in_bulk([r['item_id'] for r in rows])
 
         data = []
-        for item in items:
-            lines = filter_by_branch_strict(item.sale_lines.filter(
-                invoice__status__in=SaleInvoice.REVENUE_STATUSES,
-                invoice__invoice_date__gte=self.start_date,
-                invoice__invoice_date__lte=self.end_date
-            ), self.branch, field='invoice__stock__branch')
-            total_quantity = Decimal('0')
-            total_amount = Decimal('0')
-            for line in lines:
-                total_quantity += line.quantity or 0
-                total_amount += (line.quantity or 0) * (line.unit_price or 0)
-            if lines.exists():
-                data.append({
-                    'item_id': item.id,
-                    'item_name': item.name,
-                    'unit': item.unit.name if item.unit else '',
-                    'quantity_sold': format_number(float(total_quantity), 2),
-                    'total_amount': format_number(float(total_amount), 2),
-                    'avg_unit_price': format_number(float(total_amount / total_quantity) if total_quantity > 0 else 0, 2),
-                    'sale_lines': format_number(lines.count(), 0),
-                })
-
+        for r in rows:
+            item = items.get(r['item_id'])
+            if item is None:
+                continue
+            total_quantity = r['q'] or Decimal('0')
+            total_amount = r['amount'] or Decimal('0')
+            data.append({
+                'item_id': item.id,
+                'item_name': item.name,
+                'unit': item.unit.name if item.unit else '',
+                'quantity_sold': format_number(float(total_quantity), 2),
+                'total_amount': format_number(float(total_amount), 2),
+                'avg_unit_price': format_number(float(total_amount / total_quantity) if total_quantity > 0 else 0, 2),
+                'sale_lines': format_number(r['n'], 0),
+                '_sort': total_amount,
+            })
+        data.sort(key=lambda x: x.pop('_sort'), reverse=True)   # ترتيب رقمي لا نصي
         return {
             'period': {'start': self.start_date, 'end': self.end_date},
             'item': None,
-            'data': sorted(data, key=lambda x: x['total_amount'], reverse=True),
+            'data': data,
         }
-    
+
     def get_by_date_report(self, group_by='day'):
         """تقرير المبيعات حسب التاريخ (يومي/أسبوعي/شهري)"""
         from apps.core.utils import filter_by_branch_strict
@@ -388,16 +384,15 @@ class SalesReportGenerator(BranchLabelMixin):
         from apps.customers.models import Customer
         from django.db.models import Max
 
-        customers = Customer.objects.for_tenant(self.tenant).for_branch(self.branch, strict=True).order_by('name')
+        from django.db.models import OuterRef, Subquery
+        # آخر رصيد تراكمي لكل عميل باستعلام فرعي واحد (KT-32: كان استعلاماً لكل عميل)
+        last_balance = (CustomerLedger.objects.filter(tenant=self.tenant, customer=OuterRef('pk'))
+                        .order_by('-entry_date', '-id').values('running_balance')[:1])
+        customers = (Customer.objects.for_tenant(self.tenant).for_branch(self.branch, strict=True)
+                     .annotate(last_balance=Subquery(last_balance)).order_by('name'))
         data = []
         for c in customers:
-            last_entry = (
-                CustomerLedger.objects
-                .filter(tenant=self.tenant, customer=c)
-                .order_by('-entry_date', '-id')
-                .first()
-            )
-            balance = float(last_entry.running_balance) if last_entry else float(c.opening_balance)
+            balance = float(c.last_balance) if c.last_balance is not None else float(c.opening_balance)
             data.append({
                 'code': c.code,
                 'name': self._party(c),
@@ -633,10 +628,12 @@ class SalesReportGenerator(BranchLabelMixin):
             'item_name': '', 'unit': '', 'cost_price': Decimal('0'),
             'total_qty': Decimal('0'), 'total_revenue': Decimal('0'), 'total_cogs': Decimal('0'),
         })
-        for line in base_lines:
+        for line in base_lines.prefetch_related('item__item_units', 'item__unit'):
             iid = line.item_id
-            agg[iid]['item_name'] = line.item.name
-            agg[iid]['unit'] = line.item.base_unit_name
+            if not agg[iid]['item_name']:
+                agg[iid]['item_name'] = line.item.name
+                units = sorted(line.item.item_units.all(), key=lambda u: u.factor)   # من الذاكرة لا استعلام لكل بند
+                agg[iid]['unit'] = units[0].name if units else (line.item.unit.name if line.item.unit else '')
             qty = (line.quantity or Decimal('0')) - (line.returned_quantity or Decimal('0'))
             price = line.unit_price or Decimal('0')
             cost = line.cost_price_snapshot if line.cost_price_snapshot else (line.item.cost_price or Decimal('0'))
