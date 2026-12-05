@@ -1,6 +1,7 @@
 """
 Views للحسابات - التسجيل وتسجيل الدخول
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 import json
 
 import logging
@@ -996,9 +997,9 @@ def register_step3(request):
                 if _wants_json(request):
                     return JsonResponse({
                         'success': False,
-                        'message': f'حدث خطأ أثناء إنشاء الحساب: {str(e)}',
+                        'message': public_error(e, 'حدث خطأ أثناء إنشاء الحساب. حاول مرة أخرى أو تواصل مع الدعم الفني.'),
                     }, status=500, json_dumps_params={'ensure_ascii': False})
-                messages.error(request, f'حدث خطأ: {str(e)}')
+                messages.error(request, public_error(e))
         elif _wants_json(request):
             errors = _serialize_form_errors(form)
             return JsonResponse({
@@ -1057,13 +1058,14 @@ def login_view(request):
                 if user.is_superuser:
                     next_url = reverse('core:admin_dashboard')
                 else:
-                    next_url = request.POST.get('next') or request.GET.get('next', 'core:dashboard')
+                    from apps.core.utils import safe_next_url
+                    next_url = safe_next_url(request, request.POST.get('next') or request.GET.get('next'))
 
                 if _wants_json(request):
                     return JsonResponse({
                         'success': True,
                         'message': f'مرحباً {user.get_full_name()}!',
-                        'redirect_url': next_url if next_url.startswith('/') else reverse('core:dashboard'),
+                        'redirect_url': next_url,
                     })
 
                 messages.success(request, f'مرحباً {user.get_full_name()}!')

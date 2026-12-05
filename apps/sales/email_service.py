@@ -2,6 +2,7 @@
 Sales Email Service
 إرسال فواتير المبيعات بالبريد الإلكتروني
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 import logging
 
 from django.conf import settings
@@ -71,4 +72,4 @@ def send_invoice_email(invoice, recipient_email: str, request=None) -> tuple[boo
         return True, ''
     except Exception as exc:
         logger.error('Invoice email failed: %s — %s', invoice.invoice_number, exc)
-        return False, str(exc)
+        return False, public_error(exc)

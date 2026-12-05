@@ -183,8 +183,6 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # ── Authentication ─────────────────────────────────────────────
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'core:home'
-SESSION_COOKIE_AGE = 60 * 60 * 24 * 30   # 30 days
-SESSION_SAVE_EVERY_REQUEST = True
 
 CSRF_FAILURE_VIEW = 'PROJECT.error_views.csrf_failure'
 
@@ -283,8 +281,9 @@ DEEPSEEK_API_KEY = get_secret('DEEPSEEK_API_KEY', '')
 DEEPSEEK_API_URL = 'https://api.deepseek.com/v1/chat/completions'
 DEEPSEEK_MODEL   = 'deepseek-chat'
 
-CSRF_COOKIE_SECURE = False
-SESSION_COOKIE_SECURE = False
+# أمان الجلسة والكوكي وHSTS حسب وضع التشغيل (KT-10) — انظر PROJECT/security_settings.py
+from PROJECT.security_settings import security_settings as _security_settings
+globals().update(_security_settings(DEBUG, get_secret))
 
 # ── Terms of Service ───────────────────────────────────────────
 TERMS_VERSION = '2026-06'

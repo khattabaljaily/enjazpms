@@ -5,6 +5,7 @@
 - الإيصال PDF بترويسة إنجاز؛ إرساله للمشترك بالبريد يدوي أيضاً (زر «إرسال بالبريد»).
 - إشعار المنصة يُنشأ كإشعار `platform` لكل مشترك مستهدف فيظهر في جرس كل مستخدميه.
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 import json
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
@@ -213,7 +214,7 @@ def admin_payment_email_api(request, pk):
         mail.attach(f'{payment.receipt_number}.pdf', render_receipt_pdf(payment), 'application/pdf')
         mail.send(fail_silently=False)
     except Exception as exc:  # SMTP غير مضبوط أو رُفض — يُعرض السبب للمدير ولا يُسجَّل كمُرسَل
-        return JsonResponse({'success': False, 'message': f'تعذّر الإرسال: {exc}'}, status=502)
+        return JsonResponse({'success': False, 'message': public_error(exc, 'تعذّر الإرسال. تأكد من إعدادات البريد ثم حاول مرة أخرى.')}, status=502)
     payment.emailed_at = dj_timezone.now()
     payment.emailed_to = to
     payment.save(update_fields=['emailed_at', 'emailed_to'])

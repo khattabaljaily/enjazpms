@@ -6,6 +6,7 @@ balance is a plain field on Customer/Supplier, not a separate ledger entry —
 see apps/customers/models.py / apps/suppliers/models.py), so one generic
 function replaces what would otherwise be two near-identical importers.
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 import logging
 from decimal import Decimal, InvalidOperation
 from django.db import transaction, IntegrityError
@@ -79,6 +80,6 @@ def import_simple_entities(tenant, uploaded_file, user, model, schema, entity_la
             errors.append({'row': i, 'field': '', 'message': f'قيمة غير صالحة: {exc}'})
         except Exception as exc:
             logger.error('%s import row %d: %s', entity_label, i, exc, exc_info=True)
-            errors.append({'row': i, 'field': '', 'message': str(exc)})
+            errors.append({'row': i, 'field': '', 'message': public_error(exc)})
 
     return {'created': created, 'errors': errors}

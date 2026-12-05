@@ -2,6 +2,7 @@
 Tenant Backup Service
 Pure-Python backup using Django's database connection (no mysqldump/mysql dependency).
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 import datetime
 import decimal
 import logging
@@ -339,7 +340,7 @@ def restore_backup(backup_id: int) -> tuple[bool, str]:
         statements = _load_statements(Path(backup.file_path))
     except Exception as exc:
         logger.exception("Could not read backup file %s: %s", backup.file_path, exc)
-        return False, f"تعذّرت قراءة ملف النسخة الاحتياطية: {exc}"
+        return False, public_error(exc, 'تعذّرت قراءة ملف النسخة الاحتياطية: الملف تالف أو ليس نسخة احتياطية من هذا النظام.')
 
     # Auto-snapshot before restore
     pre_record = create_backup(tenant, backup_type='pre_restore')
@@ -384,7 +385,7 @@ def restore_backup(backup_id: int) -> tuple[bool, str]:
                     cursor.execute("SET FOREIGN_KEY_CHECKS=1")
     except Exception as exc:
         logger.exception("Restore failed for tenant %s: %s", tenant.slug, exc)
-        return False, (f"فشلت الاستعادة وتم التراجع عنها كاملاً (لم تتغيّر أي بيانات): {exc}")
+        return False, ("فشلت الاستعادة وتم التراجع عنها كاملاً (لم تتغيّر أي بيانات): " + public_error(exc, "خطأ غير متوقع، وتفصيله في سجل الأخطاء."))
 
     media_note = ''
     media_zip = _media_zip_path(backup.file_path)
@@ -394,7 +395,7 @@ def restore_backup(backup_id: int) -> tuple[bool, str]:
             media_note = f" وأُعيد {count} ملف مرفوع."
         except Exception as exc:
             logger.exception("Media restore failed for tenant %s: %s", tenant.slug, exc)
-            media_note = f" لكن تعذّرت استعادة الملفات المرفوعة: {exc}"
+            media_note = " لكن تعذّرت استعادة الملفات المرفوعة: " + public_error(exc, "خطأ غير متوقع، وتفصيله في سجل الأخطاء.")
 
     return True, (f"تم الاستعادة بنجاح.{media_note} الاشتراك والباقة بقيا كما هما حالياً. "
                   f"نسخة احتياطية قبل الاستعادة: {pre_record.filename}")

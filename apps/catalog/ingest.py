@@ -6,6 +6,7 @@ HTTP endpoint (one call = one chunk), with the browser polling until done.
 Nothing here ever writes MasterDrug/MasterDrugAlias directly except
 commit_batch(), which only runs after a human has reviewed the staged rows.
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 from django.db import transaction
 from django.utils import timezone
 
@@ -274,7 +275,7 @@ def commit_batch(batch: CatalogImportBatch, user, decisions: dict) -> dict:
                 row.save(update_fields=['matched_master_drug', 'match_status', 'reviewed_by', 'reviewed_at'])
                 committed += 1
         except Exception as exc:
-            errors.append({'row': row.row_number, 'message': str(exc)})
+            errors.append({'row': row.row_number, 'message': public_error(exc)})
 
     if not batch.rows.filter(match_status__in=('pending', 'new', 'duplicate_exact', 'duplicate_fuzzy', 'needs_review')).exists():
         batch.status = 'committed'

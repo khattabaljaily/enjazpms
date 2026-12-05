@@ -1,3 +1,4 @@
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 import json
 from decimal import Decimal, InvalidOperation
@@ -469,7 +470,7 @@ def bank_account_transfer_api(request):
             user=request.user,
         )
     except Exception as e:
-        return JsonResponse({'success': False, 'message': str(e) or 'تعذر تنفيذ التحويل'}, status=400)
+        return JsonResponse({'success': False, 'message': public_error(e, 'تعذر تنفيذ التحويل')}, status=400)
 
     log_activity(
         request, 'تحويل بين حسابات بنكية',
@@ -571,7 +572,7 @@ def treasury_bank_transfer_api(request):
             )
             msg = f'تم تحويل {amount} من الحساب البنكي {bank_account.name} إلى الخزينة {treasury.name}'
     except Exception as e:
-        return JsonResponse({'success': False, 'message': str(e) or 'تعذر تنفيذ التحويل'}, status=400)
+        return JsonResponse({'success': False, 'message': public_error(e, 'تعذر تنفيذ التحويل')}, status=400)
 
     log_activity(request, 'تحويل بين الخزينة وحساب بنكي', msg, 'create')
     return JsonResponse({'success': True, 'message': msg, 'transfer_id': transfer.id})

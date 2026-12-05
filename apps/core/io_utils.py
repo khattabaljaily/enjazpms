@@ -1,6 +1,7 @@
 """
 Shared import/export utilities used across all apps.
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 import csv
 import io
 import re
@@ -117,7 +118,7 @@ def parse_uploaded_file(file) -> tuple[list[dict], str | None]:
                 rows.append(dict(zip(headers, row)))
             return rows, None
     except Exception as exc:
-        return [], f'تعذّر قراءة الملف: {exc}'
+        return [], public_error(exc, 'تعذّر قراءة الملف: تأكد أنه ملف Excel أو CSV صالح وغير تالف.')
 
 
 # ── Arabic numeral normalisation ────────────────────────────────────────────

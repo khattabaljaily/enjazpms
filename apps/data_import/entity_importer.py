@@ -6,6 +6,7 @@
 مستورد واحد عام؛ كل نوع بيانات يضيف فقط: schema (حقوله وأسماؤها البديلة)، وكيف يُكتشف الموجود مسبقاً،
 وكيف يُنشأ السجل. المنطق المشترك لقراءة الملف في smart_reader (نفسه المستعمل للمنتجات).
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 import logging
 from decimal import Decimal
 
@@ -386,7 +387,7 @@ def commit(ctx, plan, prepared):
             errors.append({'row': p['row'], 'field': '', 'message': 'بيانات مكررة أو غير صالحة'})
         except Exception as exc:
             logger.error('%s import row %d: %s', ctx.key, p['row'], exc, exc_info=True)
-            errors.append({'row': p['row'], 'field': '', 'message': str(exc)})
+            errors.append({'row': p['row'], 'field': '', 'message': public_error(exc)})
     return {'created': created, 'updated': updated, 'skipped': skipped, 'errors': errors,
             'warnings': warnings[:MAX_LISTED_ISSUES]}
 

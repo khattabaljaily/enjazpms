@@ -2,6 +2,7 @@
 Items Views - عمليات CRUD للمنتجات والتصنيفات والوحدات
 كل العمليات عبر JSON API (AJAX) + صفحة واحدة لكل قسم
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 from apps.accounts.activity_service import log_activity
 from apps.circulars.services import publish_changes, publish_simple, snap, discount_threshold
 from django.contrib.auth.decorators import login_required
@@ -1721,7 +1722,7 @@ def bom_recipe_detail(request, pk):
                 recipe.item.save(update_fields=['cost_price'])
                 return JsonResponse({'success': True, 'id': line.id, 'message': 'تم إضافة المكوّن'})
             except Exception as e:
-                return JsonResponse({'success': False, 'message': str(e)}, status=400)
+                return JsonResponse({'success': False, 'message': public_error(e)}, status=400)
 
         elif action == 'delete_line':
             line_id = payload.get('line_id')

@@ -1,3 +1,4 @@
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 from apps.accounts.activity_service import log_activity
 from apps.circulars.services import publish_circular
@@ -1360,7 +1361,7 @@ def agent_request_approve(request, pk):
         messages.success(request, f'تم اعتماد الطلب وإنشاء الفاتورة {invoice.invoice_number}')
     except Exception as e:
         from django.contrib import messages
-        messages.error(request, str(e))
+        messages.error(request, public_error(e))
     return redirect('agents:request_detail', pk=pk)
 
 

@@ -1,3 +1,4 @@
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 from apps.accounts.activity_service import log_activity
 from apps.circulars.services import publish_changes, publish_simple, snap, discount_threshold
@@ -693,7 +694,7 @@ def supplier_payment_create_api(request):
                 hc_pay_rate = rate
                 local_amount = amount
             except Exception as e:
-                return _json_error(f'خطأ في حساب المعادل: {e}')
+                return _json_error(public_error(e, 'تعذّر حساب المعادل بالعملة: تأكد من سعر الصرف.'))
     elif hc_mode:
         try:
             rate = Decimal(str(exchange_rate_input)) if exchange_rate_input else Decimal(str(tenant.exchange_rate or 1))

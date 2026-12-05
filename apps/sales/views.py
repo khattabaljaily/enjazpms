@@ -22,6 +22,7 @@
   customer_info_api     بيانات العميل (رصيد، حد ائتمان)
 """
 
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 import json
 import re
@@ -687,7 +688,7 @@ def _process_invoice_post(request, tenant, invoice):
     except ValueError as e:
         return _json_error(str(e))
     except Exception as e:
-        return _json_error(f'حدث خطأ غير متوقع: {str(e)}')
+        return _json_error(public_error(e))
 
     return JsonResponse({'success': True, 'redirect': f'/sales/{inv.id}/'})
 
@@ -801,7 +802,7 @@ def invoice_confirm_ajax(request, pk):
     except ValueError as e:
         return _json_error(str(e))
     except Exception as e:
-        return _json_error(f'حدث خطأ: {str(e)}')
+        return _json_error(public_error(e))
 
 
 def _publish_sale_risks(request, invoice, cust):
@@ -1122,7 +1123,7 @@ def _process_return_post(request, tenant, invoice):
     except ValueError as e:
         return _json_error(str(e))
     except Exception as e:
-        return _json_error(f'حدث خطأ: {str(e)}')
+        return _json_error(public_error(e))
 
     return JsonResponse({'success': True, 'redirect': f'/sales/returns/{sale_return.id}/'})
 
@@ -1501,7 +1502,7 @@ def quote_create(request):
                 lines_data=lines_data,
             )
         except Exception as e:
-            return _json_error(str(e))
+            return _json_error(public_error(e))
 
         customer = quote.customer.name if quote.customer else 'بدون عميل'
         log_activity(request, 'إنشاء عرض سعر',
@@ -1551,7 +1552,7 @@ def quote_edit(request, pk):
                 instance=quote,
             )
         except Exception as e:
-            return _json_error(str(e))
+            return _json_error(public_error(e))
 
         return _json_ok({'redirect': f'/sales/quotes/{quote.pk}/'}, 'تم تحديث عرض السعر')
 
@@ -1633,7 +1634,7 @@ def quote_send_ajax(request, pk):
         log_activity(request, 'إرسال عرض سعر', f'{quote.quote_number} — {qcust}', 'other')
         return _json_ok(msg='تم تغيير حالة العرض إلى مُرسَل')
     except Exception as e:
-        return _json_error(str(e))
+        return _json_error(public_error(e))
 
 
 @login_required
@@ -1649,7 +1650,7 @@ def quote_accept_ajax(request, pk):
         log_activity(request, 'قبول عرض سعر', f'{quote.quote_number} — {qcust}', 'other')
         return _json_ok(msg='تم قبول العرض')
     except Exception as e:
-        return _json_error(str(e))
+        return _json_error(public_error(e))
 
 
 @login_required
@@ -1665,7 +1666,7 @@ def quote_reject_ajax(request, pk):
         log_activity(request, 'رفض عرض سعر', f'{quote.quote_number} — {qcust}', 'delete')
         return _json_ok(msg='تم رفض العرض')
     except Exception as e:
-        return _json_error(str(e))
+        return _json_error(public_error(e))
 
 
 @login_required
@@ -1681,7 +1682,7 @@ def quote_cancel_ajax(request, pk):
         log_activity(request, 'إلغاء عرض سعر', f'{quote.quote_number} — {qcust}', 'delete')
         return _json_ok(msg='تم إلغاء عرض السعر')
     except Exception as e:
-        return _json_error(str(e))
+        return _json_error(public_error(e))
 
 
 @login_required
@@ -1733,7 +1734,7 @@ def quote_convert_ajax(request, pk):
             msg=f'تم إنشاء الفاتورة {invoice.invoice_number} من عرض السعر'
         )
     except Exception as e:
-        return _json_error(str(e))
+        return _json_error(public_error(e))
 
 
 # ─────────────────────────────────────────────
@@ -2911,7 +2912,7 @@ def pos_checkout_api(request):
                 )
 
     except Exception as exc:
-        return _json_error(str(exc))
+        return _json_error(public_error(exc))
 
     customer_name = '—'
     if customer_id:

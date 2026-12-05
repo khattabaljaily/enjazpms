@@ -17,6 +17,7 @@ extract_drug_rows_batch already knows how to infer name/generic_name/
 strength/dosage_form from free text (built for exactly this: price lists
 that only have a name column), so this still feeds the same pipeline.
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 import io
 import logging
 import os
@@ -55,7 +56,7 @@ def parse_pdf_or_image(file) -> tuple[list[dict], str | None]:
             return [], 'نوع الملف غير مدعوم. الرجاء رفع PDF أو صورة أو Excel/CSV'
     except Exception as exc:
         logger.error('parse_pdf_or_image failed: %s', exc, exc_info=True)
-        return [], f'تعذّر قراءة الملف: {exc}'
+        return [], public_error(exc, 'تعذّر قراءة الملف: تأكد أنه ملف Excel أو CSV صالح وغير تالف.')
 
     if not rows:
         return [], 'تعذّر استخراج أي نص أو بيانات من الملف'

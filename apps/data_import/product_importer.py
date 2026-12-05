@@ -16,6 +16,7 @@
 - المخزن الافتراضي:   apps/stocks/views.py (`filter(is_default=True).first() or .first()`)
 - وحدات المنتج:       apps/items/views.py `_save_item_units` (نفس دالة نموذج «إضافة منتج»)
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 import io
 import json
 import logging
@@ -811,7 +812,7 @@ def commit_products(ctx, plan, prepared, decisions):
             failed_rows.add(i)
         except Exception as exc:
             logger.error('product import row %d: %s', i, exc, exc_info=True)
-            errors.append(_issue(ctx, plan, i, '', f'خطأ غير متوقع: {exc}'))
+            errors.append(_issue(ctx, plan, i, '', public_error(exc)))
             failed_rows.add(i)
 
     errors.sort(key=lambda e: e['row'])

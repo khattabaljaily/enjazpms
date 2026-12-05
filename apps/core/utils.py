@@ -300,3 +300,20 @@ def dt_ordering(request, order_field):
     if request.GET.get('order[0][column]') in (None, ''):
         return ('-id',)
     return (order_field, '-id')
+
+
+def safe_next_url(request, value, default='core:dashboard'):
+    """
+    رابط «next» آمن (اختبار خطاب KT-08): مسار داخل الموقع نفسه فقط، وإلا رابط الافتراضي.
+    يرفض https://evil و//evil و/\\evil وكل نطاق آخر. default اسم رابط أو مسار.
+    """
+    from django.urls import NoReverseMatch, reverse
+    from django.utils.http import url_has_allowed_host_and_scheme
+    value = (value or '').strip()
+    if value and value.startswith('/') and url_has_allowed_host_and_scheme(
+            value, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return value
+    try:
+        return reverse(default)
+    except NoReverseMatch:
+        return default

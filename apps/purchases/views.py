@@ -1,3 +1,4 @@
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 import json
 import re
@@ -243,7 +244,7 @@ def order_table_api(request):
             'recordsTotal': 0,
             'recordsFiltered': 0,
             'data': [],
-            'error': str(e),
+            'error': public_error(e),
         }, json_dumps_params={'ensure_ascii': False})
 
 
@@ -545,7 +546,7 @@ def _process_order_post(request, tenant, invoice):
     except ValueError as e:
         return _json_error(str(e))
     except Exception as e:
-        return _json_error(f'حدث خطأ: {str(e)}')
+        return _json_error(public_error(e))
 
     if invoice is None:
         supplier = inv.supplier.name if inv.supplier else 'بدون مورد'
@@ -858,7 +859,7 @@ def _process_return_post(request, tenant, invoice):
     except ValueError as e:
         return _json_error(str(e))
     except Exception as e:
-        return _json_error(f'حدث خطأ: {str(e)}')
+        return _json_error(public_error(e))
 
     supplier = invoice.supplier.name if invoice.supplier else '—'
     log_activity(request, 'إنشاء مرتجع مشتريات',

@@ -1,6 +1,7 @@
 """
 Core Views - Dashboard وصفحات النظام الأساسية
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 import json
 import os
 from decimal import Decimal, InvalidOperation
@@ -1394,7 +1395,7 @@ def admin_backup_create_api(request, tenant_slug):
             })
         return JsonResponse({'success': False, 'message': 'فشل إنشاء النسخة الاحتياطية'}, status=500)
     except Exception as exc:
-        return JsonResponse({'success': False, 'message': str(exc)}, status=500)
+        return JsonResponse({'success': False, 'message': public_error(exc)}, status=500)
 
 
 @login_required
@@ -1465,7 +1466,7 @@ def tenant_backup_create_api(request):
             })
         return JsonResponse({'success': False, 'message': 'فشل إنشاء النسخة الاحتياطية'}, status=500)
     except Exception as exc:
-        return JsonResponse({'success': False, 'message': str(exc)}, status=500)
+        return JsonResponse({'success': False, 'message': public_error(exc)}, status=500)
 
 
 @login_required
@@ -1525,10 +1526,11 @@ def terms_of_service(request):
             tenant.terms_accepted_at = tz.now()
             tenant.terms_version = current_version
             tenant.save(update_fields=['terms_accepted_at', 'terms_version'])
-            next_url = request.POST.get('next') or '/'
-            return redirect(next_url)
+            from apps.core.utils import safe_next_url
+            return redirect(safe_next_url(request, request.POST.get('next'), default='/'))
 
-    next_url = request.GET.get('next', '/')
+    from apps.core.utils import safe_next_url
+    next_url = safe_next_url(request, request.GET.get('next'), default='/')
     needs_acceptance = (
         request.user.is_authenticated
         and not getattr(request.user, 'is_superuser', False)
@@ -2137,7 +2139,7 @@ def tenant_create_api(request):
     except Exception as e:
         import logging
         logging.getLogger(__name__).error('tenant_create_api error: %s', e, exc_info=True)
-        return JsonResponse({'success': False, 'message': f'حدث خطأ: {e}'}, status=500)
+        return JsonResponse({'success': False, 'message': public_error(e)}, status=500)
 
     # Send admin notification email in a background thread so a slow/unreachable
     # SMTP server can never block this request (it previously could hang forever).
@@ -2352,7 +2354,7 @@ def tenant_delete_api(request, pk):
     except Exception as e:
         import logging
         logging.getLogger(__name__).error('tenant_delete_api error pk=%s: %s', pk, e, exc_info=True)
-        return JsonResponse({'success': False, 'message': f'تعذر الحذف: {e}'}, status=400)
+        return JsonResponse({'success': False, 'message': public_error(e, 'تعذّر الحذف بسبب خطأ غير متوقع، وتفصيله في سجل الأخطاء.')}, status=400)
     return JsonResponse({'success': True, 'message': f'تم حذف المشترك "{name}" بنجاح'})
 
 

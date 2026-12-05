@@ -2,6 +2,7 @@
 Stocks Views - عمليات CRUD للمخازن
 كل العمليات عبر JSON API (AJAX) + صفحة واحدة للعرض
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 import json
 import csv
@@ -2438,7 +2439,7 @@ def manufacturing_create(request):
             order_date = _dt.strptime(payload.get('order_date', ''), '%Y-%m-%d').date()
             quantity = Decimal(str(payload.get('quantity', '1')))
         except Exception as e:
-            return JsonResponse({'success': False, 'message': f'بيانات غير صالحة: {e}'}, status=400)
+            return JsonResponse({'success': False, 'message': public_error(e, 'بيانات غير صالحة: تأكد من القيم المدخلة.')}, status=400)
 
         order = ManufacturingOrder.objects.create(
             tenant=tenant,
@@ -2504,7 +2505,7 @@ def manufacturing_confirm_ajax(request, pk):
     except ValueError as e:
         return JsonResponse({'success': False, 'message': str(e)}, status=400)
     except Exception as e:
-        return JsonResponse({'success': False, 'message': f'خطأ غير متوقع: {e}'}, status=500)
+        return JsonResponse({'success': False, 'message': public_error(e)}, status=500)
 
 
 @login_required
@@ -2523,7 +2524,7 @@ def manufacturing_cancel_ajax(request, pk):
     except ValueError as e:
         return JsonResponse({'success': False, 'message': str(e)}, status=400)
     except Exception as e:
-        return JsonResponse({'success': False, 'message': f'خطأ غير متوقع: {e}'}, status=500)
+        return JsonResponse({'success': False, 'message': public_error(e)}, status=500)
 
 
 @login_required

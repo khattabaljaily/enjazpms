@@ -4,6 +4,7 @@ Store Views
 Public  (no login):  storefront, cart ops, checkout, order_confirm
 Manage  (login req): settings, orders list, order detail/approve/reject
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 import json
 from decimal import Decimal, InvalidOperation
 from django.contrib.auth.decorators import login_required
@@ -875,7 +876,7 @@ def manage_order_approve(request, pk):
             'message':   f'تم إنشاء الفاتورة {invoice.invoice_number} بنجاح.',
         })
     except Exception as exc:
-        return JsonResponse({'success': False, 'error': str(exc)}, status=400)
+        return JsonResponse({'success': False, 'error': public_error(exc)}, status=400)
 
 
 @login_required
