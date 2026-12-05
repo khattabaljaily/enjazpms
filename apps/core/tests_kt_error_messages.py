@@ -106,3 +106,28 @@ class NoTechnicalErrorTextTests(TenantTestCase):
         self.assertEqual(message, GENERIC)
         for marker in ('column', '1264', 'Out of range', 'quantity'):
             self.assertNotIn(marker, message)
+
+
+class NoExceptionTextInFStringsTests(TenantTestCase):
+    """المراجع الثاني: الفحص الأول يقتصر على `except Exception`؛ و`except (KeyError, ValueError) as exc` مع
+    f'...{exc}' كان يمرر نص الاستثناء أيضاً (المزامنة، والاستيراد، ودفعات المناديب)."""
+    ALLOWED_LINES = (
+        'ai/data_tools.py',                 # يُعاد إلى نموذج الذكاء الاصطناعي
+        'sync/views.py: rejected: {exc}',   # ChangeRejected رسائل كتبها النظام نفسه
+    )
+
+    def test_no_raw_exception_in_fstrings(self):
+        import re as _re
+        root = pathlib.Path(settings.BASE_DIR) / 'apps'
+        hits = []
+        for f in root.rglob('*.py'):
+            rel = str(f.relative_to(root))
+            if f.name.startswith('tests') or '/migrations/' in rel or '/management/' in rel:
+                continue
+            for line in f.read_text(encoding='utf-8').splitlines():
+                if _re.search(r"f['\"][^'\"]*\{(exc|e|ex)\}", line) and not _re.search(r'log(ger|ging)?\.|print\(', line):
+                    key = f'{rel}: {line.strip()}'
+                    if not any(a.split(': ')[0] == rel and (': ' not in a or a.split(': ', 1)[1] in line)
+                               for a in self.ALLOWED_LINES):
+                        hits.append(key[:120])
+        self.assertEqual(hits, [])

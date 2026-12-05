@@ -437,7 +437,7 @@ def _verify_context(kind, number):
             ('المشترك', doc.tenant.name, False),
             ('المبلغ', f'{_money(doc.amount, doc.currency)} ({CURRENCY_NAMES.get(doc.currency, doc.currency)})', False),
             ('تم تجديد الاشتراك حتى', f'{doc.period_end:%Y/%m/%d}', True)]
-    return {'is_void': doc.is_void, 'state': 'receipt', 'rows': rows, 'issued': getattr(doc.paid_at, 'date', lambda: doc.paid_at)()}
+    return {'is_void': doc.is_void, 'state': 'receipt', 'rows': rows, 'issued': (getattr(doc.paid_at, 'date', lambda: doc.paid_at)() if doc.paid_at else None)}
 
 
 @never_cache
@@ -447,7 +447,7 @@ def verify_document(request, kind, number, sig):
     strength = doc_verify.check(kind, number, sig)
     context = _verify_context(kind, number) if strength else None
     # الرمز القديم القصير (KT-13) يُقبل لمستند صدر قبل تاريخ النشر فقط
-    if context is not None and strength == doc_verify.LEGACY and context['issued'] >= doc_verify.legacy_cutoff():
+    if context is not None and strength == doc_verify.LEGACY and (context['issued'] is None or context['issued'] >= doc_verify.legacy_cutoff()):
         context = None
     if context is None:
         return HttpResponse('المستند غير موجود أو الرابط غير صحيح', status=404, content_type='text/plain; charset=utf-8')

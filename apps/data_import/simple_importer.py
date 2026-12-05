@@ -77,7 +77,7 @@ def import_simple_entities(tenant, uploaded_file, user, model, schema, entity_la
             errors.append({'row': i, 'field': '', 'message': 'بيانات مكررة أو غير صالحة'})
         except (InvalidOperation, ValueError) as exc:
             logger.error('%s import row %d: %s', entity_label, i, exc)
-            errors.append({'row': i, 'field': '', 'message': f'قيمة غير صالحة: {exc}'})
+            errors.append({'row': i, 'field': '', 'message': 'قيمة غير صالحة: ' + public_error(exc, 'تأكد من القيم في هذا الصف.')})
         except Exception as exc:
             logger.error('%s import row %d: %s', entity_label, i, exc, exc_info=True)
             errors.append({'row': i, 'field': '', 'message': public_error(exc)})

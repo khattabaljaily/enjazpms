@@ -60,9 +60,14 @@ class LoginThrottleMiddleware:
             return self._too_many(request, ratelimit.retry_after_minutes(*blocked))
 
         response = self.get_response(request)
-        # نجاح الدخول: جلسة مصادَق عليها، أو تحويل (بوابة المناديب تضع جلستها دون login())
-        succeeded = (getattr(request, 'user', None) is not None and request.user.is_authenticated) \
-            or 300 <= response.status_code < 400
+        # نجاح الدخول: المستخدم المصادَق عليه هو نفسه صاحب الاسم المرسَل (المراجع الثاني B7: كان أي مستخدم داخل
+        # النظام يرسل اسم الضحية فيُصفَّر عدّادها)؛ وبوابة المناديب تضع جلستها دون login() وتحوّل عند صحة البيانات فقط.
+        current = getattr(request, 'user', None)
+        if request.path.startswith('/agents/portal/'):
+            succeeded = 300 <= response.status_code < 400
+        else:
+            succeeded = bool(current is not None and current.is_authenticated and user
+                             and ratelimit.normalize_identity(current.get_username()) == user)
         if succeeded:
             ratelimit.clear(k_pair)
         elif response.status_code in (200, 400, 401, 403):

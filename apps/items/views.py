@@ -1606,7 +1606,7 @@ def category_import_api(request):
         except Exception as exc:
             import logging, traceback
             logging.getLogger('items').error('category import row %d: %s\n%s', i, exc, traceback.format_exc())
-            errors.append(f'الصف {i}: {exc}')
+            errors.append(f'الصف {i}: ' + public_error(exc, 'قيمة غير صالحة في هذا الصف.'))
 
     msg = f'تم استيراد {imported} تصنيف بنجاح'
     if errors:

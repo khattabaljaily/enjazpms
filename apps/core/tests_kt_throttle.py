@@ -98,6 +98,24 @@ class LoginThrottleTests(TenantTestCase):
             self.attempt('wrong', ip='127.0.0.1', username=f'other-{i}')
         self.assertEqual(self.attempt(PW, ip='127.0.0.1').status_code, 302)
 
+    def test_logged_in_user_cannot_reset_someone_elses_counter(self):
+        # المراجع الثاني (B7): مستخدم داخل النظام يرسل اسم الضحية إلى صفحة الدخول فيُصفَّر عدّادها
+        for _ in range(4):
+            self.attempt('wrong')
+        other = User.objects.create_user(username='kt-attacker', password='Attack-Pass-9!', tenant=self.tenant)
+        self.client.force_login(other)
+        self.attempt('anything')            # مصادَق عليه، والاسم المرسَل للضحية
+        self.client.logout()
+        self.attempt('wrong')               # الخامسة: لو صُفِّر العدّاد لكانت الأولى
+        self.assertEqual(self.attempt(PW).status_code, 429, 'العدّاد لم يُصفَّر')
+
+    def test_agent_portal_session_is_twelve_hours(self):
+        import pathlib
+        from django.conf import settings
+        src = (pathlib.Path(settings.BASE_DIR) / 'apps/agents/views.py').read_text(encoding='utf-8')
+        self.assertNotIn('60 * 60 * 24 * 30', src)
+        self.assertIn('set_expiry(settings.SESSION_COOKIE_AGE)', src)
+
     def test_ipv6_addresses_of_one_network_share_a_counter(self):
         rf = RequestFactory()
         a = ratelimit.client_ip(rf.get('/', REMOTE_ADDR='2001:db8:1:2::1'))

@@ -68,3 +68,18 @@ class CartMissingItemIdTests(TenantTestCase):
             for data in ({}, {'item_id': 'abc'}, {'item_id': '-3'}, {'item_id': ''}):
                 self.assertEqual(anon.post(url, data).status_code, 400, (name, data))
             self.assertEqual(anon.get(url).status_code, 405, 'الإرسال فقط (POST)')
+
+
+class StoreCoverKeepsOtherSettingsTests(TenantTestCase):
+    """المراجع الثاني (B10): صورة غلاف غير صالحة كانت تُسقط بقية تعديلات الإعدادات في الطلب نفسه."""
+    subscription_plan = 'pro'
+
+    def test_invalid_cover_still_saves_the_name(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        StoreSettings.objects.filter(tenant=self.tenant).delete()
+        StoreSettings.objects.create(tenant=self.tenant, slug='kt-cover', display_name='قديم', is_enabled=True)
+        self.client.post(reverse('store:manage_settings'), {
+            'display_name': 'اسم جديد', 'cover_image': SimpleUploadedFile('x.jpg', b'<html>', 'image/jpeg')})
+        store = StoreSettings.objects.get(tenant=self.tenant)
+        self.assertEqual(store.display_name, 'اسم جديد')
+        self.assertFalse(store.cover_image)

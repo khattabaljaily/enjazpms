@@ -5,6 +5,7 @@
 الهاتف والبريد والموقع)، ويُطبع إلى PDF بـ Chrome بلا واجهة — كما تبني أداة `_build/build.py` عندكم.
 الأصول (الشعار والخطوط وCSS) في static/brand.
 """
+from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 import os
 import shutil
 import subprocess
@@ -73,7 +74,7 @@ def _html_to_pdf(html):
         try:
             subprocess.run(cmd, check=True, capture_output=True, timeout=60, env=env, stdin=subprocess.DEVNULL)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-            raise PdfRenderError(f'تعذّر توليد ملف PDF: {exc}') from exc
+            raise PdfRenderError('تعذّر توليد ملف PDF: ' + public_error(exc, 'خطأ غير متوقع، وتفصيله في سجل الأخطاء.')) from exc
         if not out.exists():
             raise PdfRenderError('لم يُنتج Chrome ملف PDF')
         return out.read_bytes()

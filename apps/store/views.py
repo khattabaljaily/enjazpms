@@ -699,6 +699,8 @@ def manage_settings(request):
             try:
                 store.cover_image = clean_image_upload(request.FILES['cover_image'])
             except ValueError as exc:
+                # بقية الإعدادات تُحفظ، والغلاف وحده يُرفض برسالة (المراجع الثاني B10)
+                store.save()
                 messages.error(request, str(exc))
                 return redirect('store:manage_settings')
 

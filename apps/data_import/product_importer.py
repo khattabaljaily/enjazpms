@@ -808,7 +808,7 @@ def commit_products(ctx, plan, prepared, decisions):
             failed_rows.add(i)
         except (InvalidOperation, ValueError) as exc:
             logger.error('product import row %d: %s', i, exc)
-            errors.append(_issue(ctx, plan, i, '', f'قيمة غير صالحة: {exc}'))
+            errors.append(_issue(ctx, plan, i, '', 'قيمة غير صالحة: ' + public_error(exc, 'تأكد من القيم في هذا الصف.')))
             failed_rows.add(i)
         except Exception as exc:
             logger.error('product import row %d: %s', i, exc, exc_info=True)

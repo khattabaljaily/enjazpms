@@ -1,3 +1,4 @@
+from django.conf import settings
 from apps.core.errors import public_error  # رسائل خطأ بلا نص تقني (KT-11)
 from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 from apps.accounts.activity_service import log_activity
@@ -534,7 +535,7 @@ def agent_payment_create_api(request):
         reference  = str(body.get('reference', '') or '').strip()
         notes      = str(body.get('notes', '') or '').strip()
     except (TypeError, ValueError, json.JSONDecodeError) as e:
-        return _json_error(f'بيانات الدفعة غير صالحة: {e}')
+        return _json_error('بيانات الدفعة غير صالحة: ' + public_error(e, 'تأكد من المبلغ وطريقة الدفع.'))
 
     if amount <= 0:
         return _json_error('المبلغ يجب أن يكون أكبر من الصفر')
@@ -737,7 +738,7 @@ def agent_import_api(request):
             )
             imported += 1
         except Exception as e:
-            errors.append(f'الصف {row_num}: {e}')
+            errors.append(f'الصف {row_num}: ' + public_error(e, 'قيمة غير صالحة في هذا الصف.'))
 
     message = f'تم استيراد {imported} مندوب بنجاح'
     if errors:
@@ -1005,7 +1006,7 @@ def agent_portal_login(request):
             if agent.is_active and agent.tenant_id:
                 request.session[_SESS_AGENT]  = agent.pk
                 request.session[_SESS_TENANT] = agent.tenant_id
-                request.session.set_expiry(60 * 60 * 24 * 30)
+                request.session.set_expiry(settings.SESSION_COOKIE_AGE)   # 12 ساعة كباقي النظام (KT-10، كانت 30 يوماً)
                 return redirect('agents:portal_dashboard')
         error = 'اسم المستخدم أو كلمة المرور غير صحيحة'
 
