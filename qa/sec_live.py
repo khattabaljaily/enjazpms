@@ -36,31 +36,6 @@ def logged(u):
 w, c = logged('a_owner')
 out('PASS' if c == 200 else 'FAIL', 'control: owner login reaches dashboard', f'/ -> {c} {w.location}')
 
-# brute force: 30 wrong passwords, then the right one
-w = web()
-w.get(LOGIN)
-codes = [w.req(LOGIN, {'username': 'a_cash', 'password': BAD}, follow=False)[0] for _ in range(30)]
-w2 = web()
-w2.get(LOGIN)
-c, _ = w2.req(LOGIN, {'username': 'a_cash', 'password': PW}, follow=False)
-locked = c != 302
-out('PASS' if locked else 'FAIL', '3.3 login brute force limit (30 wrong then right)',
-    f'wrong codes={sorted(set(codes))}; correct password after 30 failures -> {c} {w2.location}')
-
-# same on the JSON login API
-w = web()
-w.get(LOGIN)
-codes = [w.req('/accounts/api/login/', {'username': 'a_cash', 'password': BAD}, follow=False)[0] for _ in range(30)]
-out('PASS' if 429 in codes or 403 in codes else 'FAIL', '3.3 login API brute force limit', f'codes={sorted(set(codes))}')
-
-# Django admin login
-w = web()
-c, t = w.req('/DDQR9KHA/login/', follow=False)
-csrf = w.cookie('csrftoken')
-codes = [w.req('/DDQR9KHA/login/?next=/DDQR9KHA/', {'username': 'kt_root', 'password': BAD}, follow=False)[0]
-         for _ in range(30)]
-out('PASS' if 429 in codes or 403 in codes else 'FAIL', '3.3 admin login brute force limit', f'GET={c}; codes={sorted(set(codes))}')
-
 # suspended user
 w = web()
 w.login('a_off', PW)
@@ -144,5 +119,32 @@ for path, what in probes:
     c, t = wo.req(path, follow=False)
     leak = 'Customer b two' in t or 'مورد b' in t or 'عميل b' in t
     out('FAIL' if (c == 200 and leak) else 'PASS', f'3.4 tenant A owner opens tenant B {what} {path}', f'{c} leak={leak}')
+
+
+# ---------- 3.3 brute force: آخر السكربت، لأن الحد يقفل a_cash وkt_root 15 دقيقة فيفسد ما بعده ----------
+# brute force: 30 wrong passwords, then the right one
+w = web()
+w.get(LOGIN)
+codes = [w.req(LOGIN, {'username': 'a_cash', 'password': BAD}, follow=False)[0] for _ in range(30)]
+w2 = web()
+w2.get(LOGIN)
+c, _ = w2.req(LOGIN, {'username': 'a_cash', 'password': PW}, follow=False)
+locked = c != 302
+out('PASS' if locked else 'FAIL', '3.3 login brute force limit (30 wrong then right)',
+    f'wrong codes={sorted(set(codes))}; correct password after 30 failures -> {c} {w2.location}')
+
+# same on the JSON login API
+w = web()
+w.get(LOGIN)
+codes = [w.req('/accounts/api/login/', {'username': 'a_cash', 'password': BAD}, follow=False)[0] for _ in range(30)]
+out('PASS' if 429 in codes or 403 in codes else 'FAIL', '3.3 login API brute force limit', f'codes={sorted(set(codes))}')
+
+# Django admin login
+w = web()
+c, t = w.req('/DDQR9KHA/login/', follow=False)
+csrf = w.cookie('csrftoken')
+codes = [w.req('/DDQR9KHA/login/?next=/DDQR9KHA/', {'username': 'kt_root', 'password': BAD}, follow=False)[0]
+         for _ in range(30)]
+out('PASS' if 429 in codes or 403 in codes else 'FAIL', '3.3 admin login brute force limit', f'GET={c}; codes={sorted(set(codes))}')
 
 print(json.dumps({'fail': sum(1 for r in res if r[0] == 'FAIL'), 'pass': sum(1 for r in res if r[0] == 'PASS')}))
