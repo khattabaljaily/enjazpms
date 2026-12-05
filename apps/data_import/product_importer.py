@@ -846,6 +846,8 @@ def build_errors_workbook(plan, result):
     ws.column_dimensions['A'].width = 14
     ws.column_dimensions['B'].width = 60
     buffer = io.BytesIO()
+    from apps.core.io_utils import defuse_workbook_formulas
+    defuse_workbook_formulas(wb)   # KT-28: لا صيغة حية في ملف يُنزَّل
     wb.save(buffer)
     return buffer.getvalue()
 

@@ -22,6 +22,7 @@
   customer_info_api     بيانات العميل (رصيد، حد ائتمان)
 """
 
+from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 import json
 import re
 from decimal import Decimal, InvalidOperation
@@ -1812,7 +1813,7 @@ def sales_summary_report_export(request):
     response['Content-Disposition'] = f'attachment; filename="sales_summary_{end_date}.csv"'
     response.write('\ufeff')
     
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['تقرير ملخص المبيعات'])
     writer.writerow([])
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
@@ -1923,7 +1924,7 @@ def sales_by_customer_report_export(request):
     response['Content-Disposition'] = f'attachment; filename="sales_by_customer_{end_date}.csv"'
     response.write('\ufeff')
     
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['تقرير المبيعات حسب العميل'])
     writer.writerow([])
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
@@ -2020,7 +2021,7 @@ def sales_by_item_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="sales_by_item_{end_date}.csv"'
     response.write('\ufeff')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
     writer.writerow([])
 
@@ -2105,7 +2106,7 @@ def sales_by_date_report_export(request):
     response['Content-Disposition'] = f'attachment; filename="sales_by_date_{end_date}.csv"'
     response.write('\ufeff')
     
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['تقرير المبيعات حسب التاريخ'])
     writer.writerow([])
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
@@ -2177,7 +2178,7 @@ def sales_customer_statement_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="customer_statement_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
 
     if report:
         writer.writerow([f'كشف حساب: {report["customer"].name}'])
@@ -2223,7 +2224,7 @@ def sales_customer_balances_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="customer_balances.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['الكود', 'اسم العميل', 'الهاتف', 'الحد الائتماني', 'المديونية'])
     for row in report['data']:
         writer.writerow([row['code'], row['name'], row['phone'], row['credit_limit'], row['balance']])
@@ -2277,10 +2278,11 @@ def sales_payments_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="sales_payments_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
-    writer.writerow(['تاريخ الدفع', 'رقم الفاتورة', 'العميل', 'طريقة الدفع', 'المبلغ', 'رقم مرجعي'])
+    writer = safe_csv_writer(response)
+    # أعمدة التقرير كما يعيدها get_payments_report فعلاً (KT-18: كان يقرأ رقم الفاتورة والمرجع فيعطي 500)
+    writer.writerow(['تاريخ الدفع', 'العميل', 'طريقة الدفع', 'المبلغ', 'ملاحظات'])
     for row in report['data']:
-        writer.writerow([row['payment_date'], row['invoice_number'], row['customer_name'], row['payment_method'], row['amount'], row['reference_number']])
+        writer.writerow([row['payment_date'], row['customer_name'], row['payment_method'], row['amount'], row['notes']])
     return response
 
 
@@ -2326,7 +2328,7 @@ def sales_returns_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="sales_returns_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['تاريخ المرتجع', 'رقم المرتجع', 'رقم الفاتورة', 'العميل', 'اسم المنتج', 'الكمية المرتجعة', 'سعر الوحدة', 'إجمالي السطر', 'طريقة الاسترداد'])
     for row in report['data']:
         writer.writerow([row['return_date'], row['return_number'], row['invoice_number'], row['customer_name'], row['item_name'], row['returned_quantity'], row['unit_price'], row['line_total'], row['refund_method']])
@@ -2391,7 +2393,7 @@ def sales_by_user_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="sales_by_user_{end_date}.csv"'
     response.write('\ufeff')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
     writer.writerow([])
 
@@ -2462,7 +2464,7 @@ def income_statement_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="income_statement_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['قائمة الدخل'])
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
     writer.writerow([])
@@ -2538,7 +2540,7 @@ def sales_profit_margin_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="profit_margin_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
     writer.writerow([])
 
@@ -2603,7 +2605,7 @@ def sales_by_payment_method_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="sales_by_payment_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
     writer.writerow([])
     writer.writerow(['طريقة الدفع', 'عدد المدفوعات', 'الإجمالي المحصل'])

@@ -1,3 +1,4 @@
+from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 import json
 from decimal import Decimal, InvalidOperation
 
@@ -608,7 +609,7 @@ def treasury_balances_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="treasury_balances.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['الخزينة', 'الكود', 'الرصيد الحالي'])
     for row in report['data']:
         writer.writerow([row['name'], row['code'], row['current_balance']])
@@ -672,7 +673,7 @@ def treasury_statement_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="treasury_statement_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     if report:
         writer.writerow([f'كشف خزينة: {report["treasury"].name}'])
         writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
@@ -739,7 +740,7 @@ def treasury_movements_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="treasury_movements_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['التاريخ', 'الخزينة', 'نوع الحركة', 'الوصف', 'وارد', 'صادر', 'الرصيد بعد'])
     if report:
         for row in report['data']:

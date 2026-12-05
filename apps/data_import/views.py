@@ -162,6 +162,8 @@ def product_template_download(request):
     wb = build_import_template(schema, tenant_lists, sheet_title='المنتجات', instructions=instructions)
 
     buffer = io.BytesIO()
+    from apps.core.io_utils import defuse_workbook_formulas
+    defuse_workbook_formulas(wb)   # KT-28: لا صيغة حية في ملف يُنزَّل
     wb.save(buffer)
     response = xlsx_response('قالب_استيراد_المنتجات.xlsx')
     response.write(buffer.getvalue())
@@ -414,6 +416,8 @@ def make_entity_views(entity):
         wb = build_import_template(schema, tenant_lists={}, sheet_title=cfg['plural'], subject=cfg['label'],
                                    examples=_ENTITY_EXAMPLES[entity])
         buffer = io.BytesIO()
+        from apps.core.io_utils import defuse_workbook_formulas
+        defuse_workbook_formulas(wb)   # KT-28: لا صيغة حية في ملف يُنزَّل
         wb.save(buffer)
         response = xlsx_response(f"قالب_استيراد_{cfg['plural']}.xlsx")
         response.write(buffer.getvalue())

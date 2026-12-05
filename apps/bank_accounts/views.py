@@ -1,3 +1,4 @@
+from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 import json
 from decimal import Decimal, InvalidOperation
 from apps.core.numbers import parse_money
@@ -627,7 +628,7 @@ def bank_account_balances_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="bank_account_balances.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['الحساب البنكي', 'البنك', 'الرصيد الحالي'])
     for row in report['data']:
         writer.writerow([row['name'], row['bank_name'], row['current_balance']])
@@ -691,7 +692,7 @@ def bank_account_statement_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="bank_account_statement_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     if report:
         writer.writerow([f'كشف حساب بنكي: {report["bank_account"].name}'])
         writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
@@ -758,7 +759,7 @@ def bank_account_movements_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="bank_account_movements_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['التاريخ', 'الحساب البنكي', 'نوع الحركة', 'الوصف', 'وارد', 'صادر', 'الرصيد بعد'])
     if report:
         for row in report['data']:

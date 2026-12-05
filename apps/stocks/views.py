@@ -2,6 +2,7 @@
 Stocks Views - عمليات CRUD للمخازن
 كل العمليات عبر JSON API (AJAX) + صفحة واحدة للعرض
 """
+from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 import json
 import csv
 from django.db.models.deletion import ProtectedError
@@ -839,7 +840,7 @@ def stocks_summary_report_export(request):
     response['Content-Disposition'] = 'attachment; filename="stocks_summary.csv"'
     response.write('\ufeff')  # BOM for Excel
 
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['البند', 'القيمة'])
     
     show_cost = can_view_cost(request.user)
@@ -889,7 +890,7 @@ def stocks_by_item_report_export(request):
     response['Content-Disposition'] = 'attachment; filename="stocks_by_item.csv"'
     response.write('\ufeff')
 
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     show_cost = can_view_cost(request.user)
     writer.writerow(['المنتج', 'الوحدة', 'الكمية المتاحة', 'الكمية المحجوزة', 'إجمالي الكمية', 'القيمة الإجمالية'][:None if show_cost else -1])
 
@@ -944,7 +945,7 @@ def stocks_by_category_report_export(request):
     response['Content-Disposition'] = 'attachment; filename="stocks_by_category.csv"'
     response.write('\ufeff')
 
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     show_cost = can_view_cost(request.user)
     writer.writerow(['الفئة', 'عدد المنتجات', 'الكمية المتاحة', 'الكمية المحجوزة', 'إجمالي الكمية', 'القيمة الإجمالية'][:None if show_cost else -1])
 
@@ -1009,7 +1010,7 @@ def stocks_by_stock_report_export(request):
     response['Content-Disposition'] = 'attachment; filename="stocks_by_location.csv"'
     response.write('\ufeff')
 
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     show_cost = can_view_cost(request.user)
     writer.writerow(['المخزن', 'عدد المنتجات', 'الكمية المتاحة', 'الكمية المحجوزة', 'إجمالي الكمية', 'القيمة الإجمالية'][:None if show_cost else -1])
 
@@ -1098,7 +1099,7 @@ def stocks_item_movement_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="item_movement_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['تاريخ الحركة', 'المنتج', 'المخزن', 'نوع الحركة', 'دخول', 'خروج', 'الرصيد بعد'])
     for row in report['data']:
         writer.writerow([row['movement_date'], row['item_name'], row['stock_name'], row['movement_type'], row['quantity_in'], row['quantity_out'], row['balance_after']])
@@ -1139,7 +1140,7 @@ def stocks_low_stock_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="low_stock_alert.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['المنتج', 'الوحدة', 'المخزن', 'الكمية', 'المتاح', 'الحد الأدنى', 'العجز'])
     for row in report['data']:
         writer.writerow([row['item_name'], row['item_unit'], row['stock_name'], row['quantity'], row['available'], row['min_quantity'], row['shortage']])
@@ -1190,7 +1191,7 @@ def stocks_controlled_substances_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="controlled_substances_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['التاريخ', 'الصنف', 'المادة الفعالة', 'المخزن', 'نوع الحركة', 'الاتجاه', 'الكمية', 'الرصيد بعد', 'المرجع', 'المستخدم', 'ملاحظات'])
     for row in report['data']:
         writer.writerow([row['movement_date'], row['item_name'], row['generic_name'], row['stock_name'], row['movement_type'], row['direction'], row['quantity'], row['balance_after'], row['reference_type'], row['user'], row['notes']])
@@ -1236,7 +1237,7 @@ def stocks_valuation_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="inventory_valuation.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['المنتج', 'الوحدة', 'الفئة', 'الكمية', 'سعر التكلفة', 'القيمة الإجمالية'])
     for cat in report['categories']:
         for row in cat['items']:
@@ -1316,7 +1317,7 @@ def stocks_non_moving_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="non_moving_items.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow([f'الفترة المرجعية: {start_date} إلى {end_date}'])
     writer.writerow([])
     show_cost = can_view_cost(request.user)

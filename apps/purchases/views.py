@@ -1,3 +1,4 @@
+from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 import json
 import re
 from datetime import datetime, date, timedelta
@@ -1004,7 +1005,7 @@ def purchases_summary_report_export(request):
     response['Content-Disposition'] = f'attachment; filename="purchases_summary_{end_date}.csv"'
     response.write('\ufeff')
 
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['تقرير ملخص المشتريات'])
     writer.writerow([])
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
@@ -1106,7 +1107,7 @@ def purchases_by_supplier_report_export(request):
     response['Content-Disposition'] = f'attachment; filename="purchases_by_supplier_{end_date}.csv"'
     response.write('\ufeff')
 
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['تقرير المشتريات حسب المورد'])
     writer.writerow([])
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
@@ -1211,7 +1212,7 @@ def purchases_by_item_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="purchases_by_item_{end_date}.csv"'
     response.write('\ufeff')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
     writer.writerow([])
 
@@ -1296,7 +1297,7 @@ def purchases_by_date_report_export(request):
     response['Content-Disposition'] = f'attachment; filename="purchases_by_date_{end_date}.csv"'
     response.write('\ufeff')
 
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['تقرير المشتريات حسب التاريخ'])
     writer.writerow([])
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
@@ -1366,7 +1367,7 @@ def purchases_supplier_statement_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="supplier_statement_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     if report:
         writer.writerow([f'كشف حساب: {report["supplier"].name}'])
         writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
@@ -1410,7 +1411,7 @@ def purchases_supplier_balances_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="supplier_balances.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['الكود', 'اسم المورد', 'الهاتف', 'الحد الائتماني', 'المديونية'])
     for row in report['data']:
         writer.writerow([row['code'], row['name'], row['phone'], row['credit_limit'], row['balance']])
@@ -1462,7 +1463,7 @@ def purchases_payments_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="purchase_payments_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['تاريخ الدفع', 'رقم الفاتورة', 'المورد', 'طريقة الدفع', 'المبلغ', 'رقم مرجعي'])
     for row in report['data']:
         writer.writerow([row['payment_date'], row['invoice_number'], row['supplier_name'], row['payment_method'], row['amount'], row['notes']])
@@ -1510,7 +1511,7 @@ def purchases_returns_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="purchase_returns_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['تاريخ المرتجع', 'رقم المرتجع', 'رقم الفاتورة', 'المورد', 'اسم المنتج', 'الكمية المرتجعة', 'سعر الوحدة', 'إجمالي السطر', 'طريقة الاسترداد'])
     for row in report['data']:
         writer.writerow([row['return_date'], row['return_number'], row['invoice_number'], row['supplier_name'], row['item_name'], row['returned_quantity'], row['unit_cost'], row['line_total'], row['refund_method']])
@@ -1574,7 +1575,7 @@ def purchases_by_user_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="purchases_by_user_{end_date}.csv"'
     response.write('\ufeff')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
     writer.writerow([])
 
@@ -1648,7 +1649,7 @@ def purchases_price_history_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="price_history_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
     writer.writerow([])
 

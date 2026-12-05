@@ -20,8 +20,59 @@ def csv_response(filename: str) -> HttpResponse:
     return response
 
 
-def csv_writer(response) -> csv.writer:
-    return csv.writer(response)
+# ── حماية التصدير من حقن الصيغ (اختبار خطاب KT-28) ─────────────────────────
+# خلية نصية تبدأ بـ = + - @ (أو جدولة/سطر جديد) ينفّذها Excel وLibreOffice صيغةً عند فتح الملف:
+# عميل اسمه =HYPERLINK("http://evil/x","اضغط") يصير رابطاً خبيثاً في ملف المالك.
+# الحل المعتمد (OWASP): سبق الخلية بفاصلة عليا فتُقرأ نصاً. الأرقام (int/Decimal/float) لا تُمس،
+# ولا النص الذي هو رقم صالح كاملاً («-50.00» رصيد سالب) لأن Excel يقرؤه رقماً لا صيغة.
+FORMULA_PREFIXES = ('=', '+', '-', '@', '\t', '\r', '\n')
+_PLAIN_NUMBER = re.compile(r'^[+-]?(\d{1,3}(,\d{3})+(\.\d*)?|\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?%?$')
+
+
+def neutralize_formula(value):
+    """يعيد القيمة آمنة للكتابة في خلية CSV/Excel: النص الذي يبدأ بمحرف صيغة يُسبق بـ«'»."""
+    if not isinstance(value, str) or not value:
+        return value
+    if value.startswith(FORMULA_PREFIXES) and not _PLAIN_NUMBER.match(value.strip()):
+        return "'" + value
+    return value
+
+
+class SafeCsvWriter:
+    """غلاف لـcsv.writer يمرّر كل خلية على neutralize_formula. الاستخدام كـcsv.writer تماماً."""
+
+    def __init__(self, fileobj, *args, **kwargs):
+        self._writer = csv.writer(fileobj, *args, **kwargs)
+
+    def writerow(self, row):
+        return self._writer.writerow([neutralize_formula(v) for v in row])
+
+    def writerows(self, rows):
+        for row in rows:
+            self.writerow(row)
+
+    @property
+    def dialect(self):
+        return self._writer.dialect
+
+
+def safe_csv_writer(fileobj, *args, **kwargs) -> SafeCsvWriter:
+    return SafeCsvWriter(fileobj, *args, **kwargs)
+
+
+def csv_writer(response) -> SafeCsvWriter:
+    return SafeCsvWriter(response)
+
+
+def defuse_workbook_formulas(wb):
+    """قبل حفظ ملف Excel: كل خلية حفظها openpyxl صيغةً (نص يبدأ بـ=) تُحوَّل نصاً عادياً،
+    فيظهر محتواها كما هو ولا يُنفَّذ. ملفات التصدير والقوالب في النظام لا تحتاج صيغاً."""
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for cell in row:
+                if cell.data_type == 'f':
+                    cell.data_type = 's'
+    return wb
 
 
 def xlsx_response(filename: str) -> HttpResponse:

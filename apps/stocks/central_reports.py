@@ -5,6 +5,7 @@
 أرصدة المخزن المركزي وقيمته: تقارير المخزن المعتادة باختيار «المخزن المركزي» في فلتر الفرع.
 المشتريات المركزية: apps/purchases/central_reports.py ضمن «تقارير المشتريات».
 """
+from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 import csv
 from datetime import datetime, time, timedelta
 from decimal import Decimal
@@ -50,7 +51,7 @@ def csv_response(filename, headers, rows):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="{filename}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(headers)
     writer.writerows(rows)
     return response

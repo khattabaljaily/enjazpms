@@ -1,3 +1,4 @@
+from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 import json
 from decimal import Decimal, InvalidOperation
 from apps.core.numbers import parse_money
@@ -529,7 +530,7 @@ def expenses_summary_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="expenses_summary_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['الفئة', 'عدد المصروفات', 'الإجمالي'])
     for row in report['data']:
         writer.writerow([row['category_name'], row['expense_count'], row['total_amount']])
@@ -585,7 +586,7 @@ def expenses_details_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="expenses_details_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['التاريخ', 'الرقم', 'الوصف', 'الفئة', 'طريقة الدفع', 'الخزينة', 'المبلغ'])
     for row in report['data']:
         writer.writerow([row['expense_date'], row['code'], row['description'], row['category_name'], row['payment_method'], row['treasury_name'], row['amount']])
@@ -642,7 +643,7 @@ def expenses_by_category_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="expenses_by_category_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
     writer.writerow([])
     writer.writerow(['الفئة', 'عدد المصروفات', 'الإجمالي'])
@@ -706,7 +707,7 @@ def expenses_by_date_report_export(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="expenses_by_date_{end_date}.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow([f'الفترة: {start_date} إلى {end_date}'])
     writer.writerow([])
     writer.writerow(['الفترة', 'عدد المصروفات', 'الإجمالي'])

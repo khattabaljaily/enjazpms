@@ -516,7 +516,8 @@ class SalesReportGenerator(BranchLabelMixin):
         ), self.branch).select_related('customer', 'created_by').order_by('-invoice_date')
 
         if user_id:
-            invoices = base_qs.filter(created_by_id=user_id)
+            from django.db.models import Sum
+            invoices = base_qs.filter(created_by_id=user_id).annotate(qty_sum=Sum('lines__quantity'))
             user_obj = invoices.first().created_by if invoices.exists() else None
             data = []
             total = Decimal('0')
@@ -525,6 +526,8 @@ class SalesReportGenerator(BranchLabelMixin):
                     'invoice_number': inv.invoice_number,
                     'invoice_date': inv.invoice_date,
                     'customer_name': self._party(inv.customer, '—'),
+                    # كان العمود فارغاً في الصفحة والتصدير يعطي خطأ 500 (اختبار خطاب)
+                    'total_quantity': format_number(float(inv.qty_sum or 0), 2),
                     'grand_total': format_number(float(inv.grand_total or 0), 2),
                 })
                 total += inv.grand_total or 0
@@ -551,6 +554,8 @@ class SalesReportGenerator(BranchLabelMixin):
                 'user_name': v['user_name'],
                 'invoice_count': format_number(v['invoice_count'], 0),
                 'total_amount': format_number(float(v['total_amount']), 2),
+                'avg_invoice_amount': format_number(
+                    float(v['total_amount'] / v['invoice_count']) if v['invoice_count'] else 0, 2),
             }
             for uid, v in sorted(agg.items(), key=lambda x: x[1]['total_amount'], reverse=True)
         ]

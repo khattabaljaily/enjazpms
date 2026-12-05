@@ -1,3 +1,4 @@
+from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 import csv
 import io
 import json
@@ -747,7 +748,7 @@ def customer_export_api(request):
     # Add BOM for Excel UTF-8 support
     response.write('\ufeff')
     
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     
     # Write headers
     writer.writerow([

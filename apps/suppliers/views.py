@@ -1,3 +1,4 @@
+from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 from apps.accounts.activity_service import log_activity
 from apps.circulars.services import publish_changes, publish_simple, snap, discount_threshold
 from django.contrib.auth.decorators import login_required
@@ -934,7 +935,7 @@ def supplier_export_api(request):
     # Add BOM for Excel UTF-8 support
     response.write('\ufeff')
     
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     
     # Write headers
     writer.writerow([

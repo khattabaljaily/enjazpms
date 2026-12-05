@@ -1,3 +1,4 @@
+from apps.core.io_utils import safe_csv_writer  # حماية التصدير من حقن الصيغ (KT-28)
 from apps.accounts.activity_service import log_activity
 from apps.circulars.services import publish_circular
 from django.contrib.auth.decorators import login_required
@@ -655,7 +656,7 @@ def agent_export_api(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="agents.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['الاسم', 'الكود', 'الهاتف', 'البريد', 'المدينة', 'نوع العمولة', 'أساس العمولة', 'معدل العمولة', 'معدل عمولة التحصيل', 'الملاحظات', 'نشط'])
     for agent in Agent.objects.for_tenant(tenant).for_branch(getattr(request, 'branch', None)).order_by('name'):
         writer.writerow([
@@ -753,7 +754,7 @@ def download_template(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8')
     response['Content-Disposition'] = 'attachment; filename="agents_template.csv"'
     response.write('﻿')
-    writer = csv.writer(response)
+    writer = safe_csv_writer(response)
     writer.writerow(['الاسم', 'الهاتف', 'البريد', 'المدينة', 'العنوان', 'المستحقات الافتتاحية'])
     writer.writerow(['أحمد محمد', '0912345678', 'ahmed@example.com', 'الخرطوم', 'شارع النيل', '0'])
     return response
