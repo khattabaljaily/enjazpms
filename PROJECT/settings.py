@@ -96,6 +96,7 @@ MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
+    'apps.core.middleware.MethodNotAllowedPageMiddleware',   # صفحة 405 بدل صفحة بيضاء (KT-40)
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'apps.core.login_throttle.LoginThrottleMiddleware',   # حد تخمين كلمة المرور (KT-04)

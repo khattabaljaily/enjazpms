@@ -94,6 +94,7 @@ class TenantMiddleware:
                     '/store/',
                     '/catalog/',
                     '/verify/',
+                    '/sw.js', '/manifest.json',   # عامل الخدمة والبيان لا يُحوَّلان (KT-42: كان التسجيل يفشل)
                 ]
                 if not any(request.path.startswith(path) for path in safe_paths):
                     return redirect(admin_dashboard_path)
@@ -105,6 +106,7 @@ class TenantMiddleware:
                 if request.tenant:
                     if not request.tenant.is_approved:
                         _pending_allowed = (
+                            '/sw.js', '/manifest.json',
                             '/pending-approval/',
                             '/accounts/logout/',
                             '/static/',
@@ -115,6 +117,7 @@ class TenantMiddleware:
                             return redirect('/pending-approval/')
                     elif not request.tenant.is_active or not request.tenant.is_subscription_valid():
                         _expired_allowed = (
+                            '/sw.js', '/manifest.json',
                             '/subscription/',
                             '/support/',
                             '/accounts/logout/',
@@ -366,3 +369,32 @@ class TimezoneMiddleware:
         response = self.get_response(request)
         timezone.deactivate()
         return response
+
+
+
+class MethodNotAllowedPageMiddleware:
+    """
+    صفحة 405 بتصميم النظام (اختبار خطاب KT-40): فتح رابط مخصص للإرسال فقط (إلغاء دفعة، تأكيد، حذف) من المتصفح
+    كان يعطي صفحة بيضاء فارغة (ردّ require_POST بلا محتوى). طلبات JSON تأخذ رسالة JSON.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if response.status_code != 405 or getattr(response, 'streaming', False) or response.content:
+            return response
+        allow = response.get('Allow', '')
+        wants_json = (request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+                      or 'application/json' in request.headers.get('Accept', ''))
+        if wants_json:
+            from django.http import JsonResponse
+            new = JsonResponse({'success': False, 'message': 'طريقة الطلب غير مسموحة لهذا الرابط.'}, status=405,
+                               json_dumps_params={'ensure_ascii': False})
+        else:
+            from django.shortcuts import render
+            new = render(request, '405.html', status=405)
+        if allow:
+            new['Allow'] = allow
+        return new
