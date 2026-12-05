@@ -206,7 +206,9 @@ def post_treasury_transfer(
     from_hc, to_hc = bool(from_treasury.is_hard_currency), bool(to_treasury.is_hard_currency)
     # محلي ← صعب: المبلغ ÷ السعر؛ صعب ← محلي: المبلغ × السعر (كما تحسب الواجهة)
     from_amount, to_amount, exchange_rate = check_transfer(
-        from_amount, to_amount, exchange_rate, same_kind=(from_hc == to_hc),
+        from_amount, to_amount, exchange_rate,
+        # النوع نفسه والعملة نفسها (المراجع الثاني B9: خزينتا عملة صعبة بعملتين مختلفتين تحتاجان سعر صرف)
+        same_kind=(from_hc == to_hc and (from_treasury.currency or '') == (to_treasury.currency or '')),
         expected_to=(lambda a, r: a / r) if (not from_hc and to_hc) else (lambda a, r: a * r))
 
     from_currency = from_treasury.currency or tenant.currency

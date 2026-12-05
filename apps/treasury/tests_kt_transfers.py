@@ -96,3 +96,15 @@ class BankTransferGuardTests(TenantTestCase):
         self.x.refresh_from_db()
         self.y.refresh_from_db()
         self.assertEqual((self.x.current_balance, self.y.current_balance), (Decimal('900.00'), Decimal('100.00')))
+
+
+class TwoHardCurrenciesTests(TenantTestCase):
+    """المراجع الثاني (B9): خزينتا عملة صعبة بعملتين (دولار ويورو) كانتا تُعاملان كعملة واحدة فيُفرض تساوي المبلغين."""
+
+    def test_different_hard_currencies_use_the_rate(self):
+        from apps.treasury.services import post_treasury_transfer
+        usd = make_treasury(self.tenant, name='دولار', current_balance='100', is_hard_currency=True, currency='USD')
+        eur = make_treasury(self.tenant, name='يورو', current_balance='0', is_hard_currency=True, currency='EUR')
+        post_treasury_transfer(self.tenant, usd, eur, 100, 92, Decimal('0.92'), '2026-12-05', user=self.user)
+        eur.refresh_from_db()
+        self.assertEqual(eur.current_balance, Decimal('92.00'))
