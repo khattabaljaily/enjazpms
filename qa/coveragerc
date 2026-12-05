@@ -1,0 +1,5 @@
+[run]
+parallel = True
+sigterm = True
+source = /tmp/pms_kt/src/apps
+data_file = /tmp/pms_kt/cov/.coverage
