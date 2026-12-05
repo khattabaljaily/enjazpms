@@ -220,7 +220,7 @@
 
 /* ══════════════════════════ MOBILE CARD LAYOUT — UNITS TABLE ══════════════════════════ */
 @media (max-width: 768px) {
-    #unitsTable { display: none !important; }
+    /* #unitsTable كان يُخفى هنا ولا بطاقات تُرسم بدله؛ صار جدولاً مكدّساً (cx-table-wrap--stack، KT-34) */
     .units-mobile-card-list {
         display: grid !important;
         gap: 0.9rem;

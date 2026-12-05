@@ -2348,3 +2348,32 @@ body:has(.navbar .dropdown-menu.show) .training-fab {
 @media (max-width: 768px) {
     .modal-dialog.cx-ledger-dialog { max-width: calc(100vw - 1rem) !important; margin: 0.5rem auto; }
 }
+
+/* ── جدول مكدّس على الشاشة الصغيرة (اختبار خطاب KT-34) ─────────────────────
+   ست قوائم (دفعات العملاء والموردين، والسلف، والرواتب، والحوافز، ووحدات القياس) كان جدولها يُخفى تحت 768px
+   بقاعدة .cx-table-wrap{display:none} ولا بطاقات بديلة لها، فلا تظهر بياناتها على الجوال والتابلت.
+   القائمة التي تحمل cx-table-wrap--stack تبقى ظاهرة: كل صف بطاقة، وكل خلية بعنوان عمودها (data-label
+   يضعه static/js/stack_tables.js من رأس الجدول). */
+@media (max-width: 768px) {
+    .cx-table-wrap.cx-table-wrap--stack { display: block !important; overflow: visible; }
+    .cx-table-wrap--stack table, .cx-table-wrap--stack tbody,
+    .cx-table-wrap--stack tr, .cx-table-wrap--stack td { display: block; width: 100% !important; }
+    .cx-table-wrap--stack thead { display: none !important; }
+    .cx-table-wrap--stack tbody tr {
+        border: 1px solid var(--border-light, #e5e7eb); border-radius: 12px;
+        margin-bottom: .75rem; padding: .5rem .85rem; background: var(--bg-card, #fff);
+    }
+    .cx-table-wrap--stack tbody td {
+        display: flex !important; flex-direction: row !important; justify-content: space-between !important;
+        align-items: center !important; gap: .75rem;
+        padding: .4rem 0 !important; border: 0 !important; text-align: start !important; min-height: 2rem;
+        white-space: normal;
+    }
+    .cx-table-wrap--stack tbody td + td { border-top: 1px dashed var(--border-light, #e5e7eb) !important; }
+    .cx-table-wrap--stack tbody td[data-label]::before {
+        content: attr(data-label); font-weight: 600; font-size: .85rem;
+        color: var(--text-secondary, #6b7280); flex-shrink: 0;
+    }
+    .cx-table-wrap--stack tbody td.dataTables_empty { justify-content: center; }
+    .cx-table-wrap--stack tbody td.dataTables_empty::before { content: none; }
+}
