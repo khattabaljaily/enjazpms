@@ -255,3 +255,21 @@ class FloorBypassThroughDraftTests(SalesInputGuardBase):
         resp = self.client.post(reverse('sales:invoice_confirm', args=[inv.pk]))
         inv.refresh_from_db()
         self.assertEqual(inv.status, 'confirmed', resp.content[:200])
+
+
+class DiscountBeyondHundredTests(SalesInputGuardBase):
+    """المراجع الثاني (B3): المالك (الخصم الحر) يخصم 200% على صنف بضريبة 15% ⇒ كانت مبالغ البند والضريبة والإجمالي
+    سالبة (-15). قرار المالك يسمح بالخصم فوق 100%، لكن صافي البند لا ينزل تحت الصفر ولا ضريبة على سالب."""
+
+    def test_line_discount_over_100_clamps_at_zero(self):
+        from apps.items.models import Item
+        Item.objects.filter(pk=self.item.pk).update(tax_rate=Decimal('15'), min_selling_price=Decimal('0'))
+        self.client.force_login(self.user)
+        resp = self.post_invoice({'unit_price': '100', 'discount_percent': '200', 'tax_rate': '15'})
+        self.assertEqual(resp.status_code, 200, resp.content[:300])
+        inv = SaleInvoice.objects.filter(tenant=self.tenant).latest('pk')
+        line = inv.lines.get()
+        self.assertEqual((line.line_subtotal, line.tax_amount, line.line_total),
+                         (Decimal('0.00'), Decimal('0.00'), Decimal('0.00')))
+        self.assertEqual(inv.grand_total, Decimal('0.00'))
+        self.assertGreaterEqual(inv.invoice_discount_amount, Decimal('0'))

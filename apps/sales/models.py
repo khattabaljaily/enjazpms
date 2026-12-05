@@ -405,7 +405,9 @@ class SaleInvoiceLine(TenantMixin):
             raise ValueError('نسبة الضريبة يجب أن تكون بين 0 و100.')
         gross = qty * price
         disc_pct = self.discount_percent or Decimal('0')
-        disc_amt = gross * (disc_pct / Decimal('100'))
+        # الخصم فوق 100% مسموح لصاحب «الخصم الحر»، لكن صافي البند لا ينزل تحت الصفر (المراجع الثاني B3:
+        # كان الإجمالي يصير سالباً فتُسحب الدفعة النقدية من الخزينة، والضريبة سالبة)
+        disc_amt = min(gross * (disc_pct / Decimal('100')), gross)
         self.discount_amount = disc_amt.quantize(Decimal('0.01'))
         sub = gross - self.discount_amount
         self.line_subtotal = sub.quantize(Decimal('0.01'))
