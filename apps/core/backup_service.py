@@ -30,6 +30,10 @@ RETENTION_DAYS = 7
 # (تذاكر الدعم ورسائلها، وقدرات المشترك التي تحددها الإدارة، وسجل النسخ نفسه).
 PLATFORM_OWNED_TABLES = {'tenant_backups', 'support_tickets', 'tenant_capabilities'}
 
+# جداول تُنسخ ولا تُستعاد (KT-31): سجل النشاط سجلّ تدقيق لما جرى فعلاً، فلا يعود إلى لحظة النسخة فتختفي منه
+# أفعال ما بعدها؛ يبقى كما هو ويُضاف إليه سطر بالاسترجاع.
+KEEP_ON_RESTORE_TABLES = {'activity_logs'}
+
 # حقول صف المشترك التي تتحكم فيها إدارة المنصة (الاشتراك والباقة والحدود): تبقى بقيمها
 # الحالية عند الاسترجاع؛ أما بيانات المشترك نفسه (الاسم، العملة، الشعار...) فتعود من النسخة.
 PLATFORM_CONTROLLED_TENANT_FIELDS = (
@@ -167,11 +171,12 @@ def _escape_value(value) -> str:
     if isinstance(value, decimal.Decimal):
         return str(value)
     if isinstance(value, datetime.datetime):
-        return f"'{value.strftime('%Y-%m-%d %H:%M:%S')}'"
+        # بأجزاء الثانية (KT-31: كانت تسقط فيعود كل وقت مقرَّباً بعد الاسترجاع)
+        return f"'{value.strftime('%Y-%m-%d %H:%M:%S.%f')}'"
     if isinstance(value, datetime.date):
         return f"'{value.strftime('%Y-%m-%d')}'"
     if isinstance(value, datetime.time):
-        return f"'{value.strftime('%H:%M:%S')}'"
+        return f"'{value.strftime('%H:%M:%S.%f')}'"
     if isinstance(value, datetime.timedelta):
         total_seconds = int(value.total_seconds())
         h, rem = divmod(abs(total_seconds), 3600)
@@ -295,7 +300,7 @@ def _load_statements(file_path: Path) -> list[str]:
         if not stmt or stmt.upper().startswith('SET FOREIGN_KEY_CHECKS'):
             continue
         m = _INSERT_TABLE_RE.match(stmt)
-        if m and m.group(1) in PLATFORM_OWNED_TABLES:
+        if m and m.group(1) in PLATFORM_OWNED_TABLES | KEEP_ON_RESTORE_TABLES:
             continue
         statements.append(re.sub(r'^INSERT\s+IGNORE\s+INTO', 'INSERT INTO', stmt, count=1, flags=re.IGNORECASE))
     return statements
@@ -347,7 +352,7 @@ def restore_backup(backup_id: int) -> tuple[bool, str]:
     if pre_record.status != 'completed':
         return False, "فشل إنشاء نسخة احتياطية قبل الاستعادة"
 
-    tables = _data_tables()
+    tables = [t for t in _data_tables() if t not in KEEP_ON_RESTORE_TABLES]
     m2m = _m2m_tables()
     tenant_table = tenant.__class__._meta.db_table
     platform_values = _tenant_platform_values(tenant_table, tenant.id)
@@ -386,6 +391,15 @@ def restore_backup(backup_id: int) -> tuple[bool, str]:
     except Exception as exc:
         logger.exception("Restore failed for tenant %s: %s", tenant.slug, exc)
         return False, ("فشلت الاستعادة وتم التراجع عنها كاملاً (لم تتغيّر أي بيانات): " + public_error(exc, "خطأ غير متوقع، وتفصيله في سجل الأخطاء."))
+
+    # سطر في سجل النشاط بالاسترجاع (السجل نفسه لا يُستعاد)
+    try:
+        from .models import ActivityLog
+        ActivityLog.objects.create(
+            tenant=tenant, action='update', model_name='TenantBackup', object_id=backup.id,
+            description=f'استرجاع نسخة احتياطية بتاريخ {backup.created_at:%Y-%m-%d %H:%M} (نسخة ما قبل الاسترجاع: {pre_record.id})')
+    except Exception:
+        logger.exception('could not log the restore for tenant %s', tenant.slug)
 
     media_note = ''
     media_zip = _media_zip_path(backup.file_path)
