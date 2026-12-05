@@ -6,12 +6,15 @@ from http_driver import Web
 BASE = sys.argv[1]
 MAIL = os.path.join(ROOT, 'mail')
 mails = lambda: len(glob.glob(os.path.join(MAIL, '*.log')))
-w = Web(BASE, login_path='/accounts/login/'); w.get('/accounts/password-reset/')
+# الزائر من عنوان حقيقي كما يمرّره nginx في الإنتاج (X-Forwarded-For)؛ دونه يرى النظام 127.0.0.1 «عنواناً مشتركاً»
+# فيوسّع الحد عشرة أضعاف حتى لا يُقفل الجميع (KT-04)
+XFF = [('X-Forwarded-For', '203.0.113.7')]
+w = Web(BASE, login_path='/accounts/login/'); w.op.addheaders = XFF; w.get('/accounts/password-reset/')
 m0 = mails()
 codes = [w.req('/accounts/password-reset/', {'email': 'a_cash@kt.test'}, follow=False)[0] for _ in range(20)]
 sent = mails() - m0
 verdict(sent <= 3, '3.7 20 password-reset requests for one address do not send 20 e-mails', f'e-mails written: {sent}, codes {sorted(set(codes))}')
-w2 = Web(BASE, login_path='/accounts/login/'); w2.get('/accounts/login/')
+w2 = Web(BASE, login_path='/accounts/login/'); w2.op.addheaders = XFF; w2.get('/accounts/login/')
 m0 = mails()
 codes = []
 for i in range(10):
