@@ -1,4 +1,4 @@
-"""Khattab Test — 1.5 state machine: every action on a document in every status, sent directly (bypassing hidden buttons).
+"""Enjaz Comprehensive Test — 1.5 state machine: every action on a document in every status, sent directly (bypassing hidden buttons).
 The expected table is written here BEFORE running (from the statuses' meaning; anything the owner may decide otherwise is
 marked 'policy'). A forbidden action must be refused AND leave the document, stock, treasury and ledgers unchanged.
 Run like ops.py (changes test data; not during a UI sweep)."""

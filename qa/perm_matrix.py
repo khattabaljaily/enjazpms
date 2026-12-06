@@ -1,4 +1,4 @@
-"""Khattab Test — 3.4 permission matrix (+ 1.2 "GET changes nothing").
+"""Enjaz Comprehensive Test — 3.4 permission matrix (+ 1.2 "GET changes nothing").
 
 Every app route x role (visitor, a_none, a_cash, a_owner, kt_staff) x GET/POST, against the live isolated server.
 Expected result is computed independently: from each route's declared permission keys (the decorator metadata)

@@ -1,4 +1,4 @@
-"""Khattab Test — map every <int:> route to the model its view fetches (read from the view source), and say whether
+"""Enjaz Comprehensive Test — map every <int:> route to the model its view fetches (read from the view source), and say whether
 tenant A already has an object of it. Used by cross_tenant.py. Run like the other scripts; prints a table."""
 import inspect
 import re

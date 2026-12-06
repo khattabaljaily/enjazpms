@@ -1,4 +1,4 @@
-"""Khattab Test — pillar 3 live probes (3.3 login/sessions, 3.4 isolation, 3.5 XSS/CSRF/redirects).
+"""Enjaz Comprehensive Test — pillar 3 live probes (3.3 login/sessions, 3.4 isolation, 3.5 XSS/CSRF/redirects).
 
 Run: python3 sec_live.py <base_url> <ids.json>     (server on the isolated DB, data from s00_setup.py)
 Prints one line per probe: PASS / FAIL / INFO with the evidence. Changes only test data.
@@ -8,7 +8,7 @@ import re
 import sys
 import urllib.request
 
-sys.path.insert(0, '/home/khattab/LocalServer/Khattab-Test/tools')
+sys.path.insert(0, '/home/khattab/LocalServer/Enjaz-Comprehensive-Test/tools')
 from http_driver import Web  # noqa: E402
 
 BASE, IDS = sys.argv[1], json.load(open(sys.argv[2]))

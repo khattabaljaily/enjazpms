@@ -1,6 +1,6 @@
-# سكربتات اختبار خطاب (Khattab Test)
+# سكربتات اختبار إنجاز الشامل (Enjaz Comprehensive Test)
 
-المنهج: `/home/khattab/LocalServer/Khattab-Test/`. التقرير: `docs/KHATTAB-TEST-2026-12-05.md`.
+المنهج: `/home/khattab/LocalServer/Enjaz-Comprehensive-Test/`. التقرير: `docs/ENJAZ-COMPREHENSIVE-TEST-2026-12-05.md`.
 تعمل على نسخة معزولة وقاعدة MySQL تجريبية فقط، ولا تلمس قاعدة التطوير ولا الإنتاج. كلمات المرور فيها وهمية.
 السكربتات نفسها في enjazpms وenjazims؛ يختلف الاختصار فقط (`pms` أو `ims`) ومنفذ الخادم.
 

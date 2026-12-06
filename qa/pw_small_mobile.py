@@ -1,4 +1,4 @@
-"""Khattab Test — KT-39: tiny text (<12px) and small touch targets (<36px) on 10 main pages at 390px. Usage: python3 pw_small_mobile.py BASE_URL"""
+"""Enjaz Comprehensive Test — KT-39: tiny text (<12px) and small touch targets (<36px) on 10 main pages at 390px. Usage: python3 pw_small_mobile.py BASE_URL"""
 import http.cookiejar, sys, urllib.parse, urllib.request
 from playwright.sync_api import sync_playwright
 B = sys.argv[1]

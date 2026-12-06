@@ -1,4 +1,4 @@
-"""Khattab Test — pillar 1: stocktake, destruction, employee advance / incentive / salary under dbdiff, with expected
+"""Enjaz Comprehensive Test — pillar 1: stocktake, destruction, employee advance / incentive / salary under dbdiff, with expected
 numbers and bad values on each field. Run like ops.py:  ... /tmp/kt_qa/ops2.py <base_url>"""
 import contextlib
 import io

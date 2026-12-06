@@ -1,4 +1,4 @@
-"""Shared helpers for the Khattab Test scripts: Django on the isolated DB + a real HTTP user with JSON calls."""
+"""Shared helpers for the Enjaz Comprehensive Test scripts: Django on the isolated DB + a real HTTP user with JSON calls."""
 import json
 import os
 import sys
@@ -6,7 +6,7 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.getcwd())
-sys.path.insert(0, '/home/khattab/LocalServer/Khattab-Test/tools')
+sys.path.insert(0, '/home/khattab/LocalServer/Enjaz-Comprehensive-Test/tools')
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'kt_settings')
 import django  # noqa: E402
 

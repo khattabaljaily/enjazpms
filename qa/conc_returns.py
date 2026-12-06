@@ -1,4 +1,4 @@
-"""Khattab Test — 1.7: six simultaneous sale returns of 3 units on a sale of 10 (treasury funded first). Run like ops.py."""
+"""Enjaz Comprehensive Test — 1.7: six simultaneous sale returns of 3 units on a sale of 10 (treasury funded first). Run like ops.py."""
 import sys
 from decimal import Decimal as D
 from kt_common import IDS, U, summary, verdict

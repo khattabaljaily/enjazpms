@@ -1,4 +1,4 @@
-"""Khattab Test — 1.10/2.6: CDN unreachable (no internet): block every non-local request and open the main pages."""
+"""Enjaz Comprehensive Test — 1.10/2.6: CDN unreachable (no internet): block every non-local request and open the main pages."""
 import http.cookiejar, sys, urllib.parse, urllib.request
 from playwright.sync_api import sync_playwright
 B = sys.argv[1]

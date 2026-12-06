@@ -1,4 +1,4 @@
-"""Khattab Test — 3.11: the in-app tenant backup really restores. Fingerprint every tenant table (row count + hash of all
+"""Enjaz Comprehensive Test — 3.11: the in-app tenant backup really restores. Fingerprint every tenant table (row count + hash of all
 columns), owner A creates a backup (settings), data changes, platform root restores it; A must equal the fingerprint
 taken at backup time, and tenant B must be untouched. Run like ops.py. Destructive for tenant A's later rows (test DB only)."""
 import hashlib

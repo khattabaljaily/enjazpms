@@ -1,4 +1,4 @@
-"""Fake DeepSeek-compatible endpoint for the Khattab Test: answers every call and counts it (GET /count)."""
+"""Fake DeepSeek-compatible endpoint for the Enjaz Comprehensive Test: answers every call and counts it (GET /count)."""
 import json, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 N = {'calls': 0}; L = threading.Lock()

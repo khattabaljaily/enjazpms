@@ -1,4 +1,4 @@
-"""Khattab Test — 1.10/3.7: the AI assistant against a fake DeepSeek (mock_ai.py). Success, then cost: how many paid calls can
+"""Enjaz Comprehensive Test — 1.10/3.7: the AI assistant against a fake DeepSeek (mock_ai.py). Success, then cost: how many paid calls can
 one user make in a row? Also a 200 KB message and a long history (token cost)."""
 import json, sys, urllib.request
 from kt_common import U, summary, verdict

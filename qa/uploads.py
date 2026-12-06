@@ -1,4 +1,4 @@
-"""Khattab Test — 3.6 uploads: hostile files as an item image (normal item form, and in pms the catalog route that assigns
+"""Enjaz Comprehensive Test — 3.6 uploads: hostile files as an item image (normal item form, and in pms the catalog route that assigns
 request.FILES directly). Checks what is stored (name/extension/content) and how it would be served.
 Run like ops.py. Multipart is built by hand (http_driver posts urlencoded only)."""
 import os

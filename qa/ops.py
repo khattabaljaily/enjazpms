@@ -1,4 +1,4 @@
-"""Khattab Test — pillar 1: the purchase/return/payment/expense/transfer cycle under dbdiff with numbers computed beforehand,
+"""Enjaz Comprehensive Test — pillar 1: the purchase/return/payment/expense/transfer cycle under dbdiff with numbers computed beforehand,
 plus bad numbers on each money/stock field, plus the reconciliation equations after every step (1.3).
 
 Run from /tmp/<x>_kt/src: PYTHONPATH=/tmp/<x>_kt:/tmp/kt_qa .env/bin/python /tmp/kt_qa/ops.py <base_url>

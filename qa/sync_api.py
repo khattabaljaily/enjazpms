@@ -1,4 +1,4 @@
-"""Khattab Test — ims offline sync API (sync/api/*): device key, tenant isolation inside the payload, bad numbers, replay.
+"""Enjaz Comprehensive Test — ims offline sync API (sync/api/*): device key, tenant isolation inside the payload, bad numbers, replay.
 Run from /tmp/ims_kt/src after: manage.py create_offline_device --tenant-id <A> (key passed as argv[2])."""
 import json, sys, uuid, urllib.error, urllib.request
 from decimal import Decimal as D

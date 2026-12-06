@@ -1,4 +1,4 @@
-"""Khattab Test — pillar 1.2/1.3/1.7: the sales money cycle under dbdiff, with expected numbers computed beforehand.
+"""Enjaz Comprehensive Test — pillar 1.2/1.3/1.7: the sales money cycle under dbdiff, with expected numbers computed beforehand.
 
 Run from /tmp/<x>_kt/src:  PYTHONPATH=/tmp/<x>_kt:/tmp/kt_qa .env/bin/python /tmp/kt_qa/ripple.py <base_url>
 Each step = snap -> ONE HTTP action as a real user -> snap -> diff (full DB). Expected effects are written before the action.
@@ -11,7 +11,7 @@ import contextlib
 from decimal import Decimal as D
 
 sys.path.insert(0, os.getcwd())
-sys.path.insert(0, '/home/khattab/LocalServer/Khattab-Test/tools')
+sys.path.insert(0, '/home/khattab/LocalServer/Enjaz-Comprehensive-Test/tools')
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'kt_settings')
 import django  # noqa: E402
 

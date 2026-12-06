@@ -1,4 +1,4 @@
-"""Khattab Test — 2.5/2.6: does a list that loads by AJAX show its rows in a real browser (mobile and desktop, Chromium and
+"""Enjaz Comprehensive Test — 2.5/2.6: does a list that loads by AJAX show its rows in a real browser (mobile and desktop, Chromium and
 Firefox), and when? Run with the SYSTEM python3 (Playwright lives there). Usage: python3 pw_payments.py <base> <path> <user>"""
 import http.cookiejar
 import sys

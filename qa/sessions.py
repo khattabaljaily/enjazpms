@@ -1,4 +1,4 @@
-"""Khattab Test — 3.3: what happens to OPEN sessions when the password changes, the user is suspended,
+"""Enjaz Comprehensive Test — 3.3: what happens to OPEN sessions when the password changes, the user is suspended,
 or a permission is removed. Uses a fresh user per case. Run like ops.py."""
 import sys
 from kt_common import IDS, PW, U, summary, verdict

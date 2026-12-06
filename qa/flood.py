@@ -1,4 +1,4 @@
-"""Khattab Test — 3.7: public forms that send e-mail, hammered by one visitor: password reset (20x for the same address)
+"""Enjaz Comprehensive Test — 3.7: public forms that send e-mail, hammered by one visitor: password reset (20x for the same address)
 and the registration request (10x). Counts the e-mails really written (EMAIL_BACKEND = files)."""
 import glob, os, sys
 from kt_common import ROOT, summary, verdict

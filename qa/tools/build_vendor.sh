@@ -41,7 +41,7 @@ if [ "$2" = "ruqaa" ]; then
   } > $V/fonts/aref-ruqaa.css
 fi
 cat > $V/README.md <<'MD'
-# مكتبات الواجهة محلياً (اختبار خطاب KT-33/KT-35)
+# مكتبات الواجهة محلياً (اختبار إنجاز الشامل KT-33/KT-35)
 كانت تُحمَّل من cdn.jsdelivr.net وcode.jquery.com وcdn.datatables.net وcdnjs.cloudflare.com وGoogle Fonts،
 فينكسر النظام كله إن غاب الإنترنت أو حُجبت تلك النطاقات. الإصدارات نفسها، من سجل npm، وتحققتُ من بصمة كل حزمة
 (sha512 من `dist.integrity`) قبل النسخ:

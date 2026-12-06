@@ -1,4 +1,4 @@
-"""Khattab Test — KT-35: at the END of each page (max scroll) and of the sidebar, no floating button covers an
+"""Enjaz Comprehensive Test — KT-35: at the END of each page (max scroll) and of the sidebar, no floating button covers an
 interactive element. Usage: python3 pw_fab_cover.py BASE_URL. Prints covered elements per page and width."""
 import http.cookiejar, sys, urllib.parse, urllib.request
 from playwright.sync_api import sync_playwright

@@ -1,4 +1,4 @@
-# Khattab Test isolation settings — imports the project settings and isolates them.
+# Enjaz Comprehensive Test isolation settings — imports the project settings and isolates them.
 from PROJECT.settings import *  # noqa
 import os
 DEBUG = os.environ.get('KT_DEBUG') == '1'

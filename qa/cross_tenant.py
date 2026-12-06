@@ -1,4 +1,4 @@
-"""Khattab Test — 3.4 level 2: tenant B's owner on tenant A's REAL objects, every <int:> route, GET and POST.
+"""Enjaz Comprehensive Test — 3.4 level 2: tenant B's owner on tenant A's REAL objects, every <int:> route, GET and POST.
 Control: A's owner on the same route/object. A leak = B gets 200 with A's data, or B's POST changes A's row.
 Run after s01_objects.py: PYTHONPATH=/tmp/<x>_kt:/tmp/kt_qa .env/bin/python /tmp/kt_qa/cross_tenant.py <base_url>
 """

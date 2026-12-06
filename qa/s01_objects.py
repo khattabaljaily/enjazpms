@@ -1,4 +1,4 @@
-"""Khattab Test — one object of every model that a <int:> route fetches, in tenant A AND tenant B, so the isolation
+"""Enjaz Comprehensive Test — one object of every model that a <int:> route fetches, in tenant A AND tenant B, so the isolation
 test runs on REAL objects (a 404 on a dummy id proves nothing). Generic factory from the model definition:
 required fields are filled (tenant FK -> the tenant, other FKs -> an object of the same tenant, choices -> first).
 These rows bypass business rules on purpose: they are only fetched, never used for money/stock checks.

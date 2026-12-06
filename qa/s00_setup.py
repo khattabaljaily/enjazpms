@@ -1,4 +1,4 @@
-"""Khattab Test — phase 0: two tenants and every role on the isolated DB (kt_pms / kt_ims).
+"""Enjaz Comprehensive Test — phase 0: two tenants and every role on the isolated DB (kt_pms / kt_ims).
 
 Run:  cd /tmp/<pms|ims>_kt/src && PYTHONPATH=/tmp/<x>_kt:/tmp/kt_qa .env/bin/python /tmp/kt_qa/s00_setup.py
 Fake passwords only. Writes /tmp/<x>_kt/out/ids.json for the other scripts.

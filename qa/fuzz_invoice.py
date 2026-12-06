@@ -1,4 +1,4 @@
-"""Khattab Test — 1.6 bad numbers in sale invoice lines and POS checkout (request sent directly, bypassing the browser).
+"""Enjaz Comprehensive Test — 1.6 bad numbers in sale invoice lines and POS checkout (request sent directly, bypassing the browser).
 
 Run from /tmp/<x>_kt/src: PYTHONPATH=/tmp/<x>_kt:/tmp/kt_qa .env/bin/python /tmp/kt_qa/fuzz_invoice.py <base_url>
 A bad value must be refused (4xx with a clear Arabic message) and leave stock, treasury and invoices unchanged.

@@ -1,4 +1,4 @@
-"""Khattab Test — 1.7: the same money/stock request 6 times at the same instant from 6 independent sessions.
+"""Enjaz Comprehensive Test — 1.7: the same money/stock request 6 times at the same instant from 6 independent sessions.
 The totals must respect the limits (balance, remaining quantity, one salary payment). Run like ops.py."""
 import sys
 from decimal import Decimal as D

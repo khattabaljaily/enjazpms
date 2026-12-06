@@ -1,4 +1,4 @@
-"""Khattab Test — pillar 2: build the two ui_sweep.py configs (breadth + depth) from the permission matrix results.
+"""Enjaz Comprehensive Test — pillar 2: build the two ui_sweep.py configs (breadth + depth) from the permission matrix results.
 Pages = every GET route that returned 200 for its role in perm_matrix.csv (HTML only), detail pages filled with tenant A's
 real objects (objects.json), plus the public pages. Sessions are real logins.
 Run like the other scripts: ... build_sweep.py <base_url>   -> out/sweep_breadth.json, out/sweep_depth.json"""

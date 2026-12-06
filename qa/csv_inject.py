@@ -1,4 +1,4 @@
-"""Khattab Test — 3.5: formula injection in exports. A cashier (add_customers) saves a customer whose name is a formula;
+"""Enjaz Comprehensive Test — 3.5: formula injection in exports. A cashier (add_customers) saves a customer whose name is a formula;
 the owner exports. Each exported cell that starts with = + - @ must be neutralised (prefixed with ')."""
 import csv, io, sys, zipfile
 from kt_common import IDS, U, summary, verdict

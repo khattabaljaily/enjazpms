@@ -1,4 +1,4 @@
-"""Khattab Test — 3.5: a hostile ITEM name (as a user with add_items would save it) on the pages the owner opens."""
+"""Enjaz Comprehensive Test — 3.5: a hostile ITEM name (as a user with add_items would save it) on the pages the owner opens."""
 import sys
 from decimal import Decimal as D
 from kt_common import IDS, U, summary, verdict

@@ -1,4 +1,4 @@
-"""Khattab Test — 2.3: for each page whose data table is hidden at a width, is the FIRST ROW's content visible some other way
+"""Enjaz Comprehensive Test — 2.3: for each page whose data table is hidden at a width, is the FIRST ROW's content visible some other way
 (cards)? Takes distinct cell texts (>=3 chars) of the first row and checks them in the VISIBLE text. Run with system python3."""
 import http.cookiejar, json, sys, urllib.parse, urllib.request
 from playwright.sync_api import sync_playwright

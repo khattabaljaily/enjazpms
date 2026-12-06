@@ -1,4 +1,4 @@
-"""Khattab Test — 3.4: tenant B ids inside the FIELDS that tenant A's owner submits. Must be refused with no change.
+"""Enjaz Comprehensive Test — 3.4: tenant B ids inside the FIELDS that tenant A's owner submits. Must be refused with no change.
 
 Run from /tmp/<x>_kt/src: PYTHONPATH=/tmp/<x>_kt:/tmp/kt_qa .env/bin/python /tmp/kt_qa/cross_fields.py <base_url>
 """

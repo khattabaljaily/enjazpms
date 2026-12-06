@@ -1,4 +1,4 @@
-"""Khattab Test — 1.6: item min_selling_price enforced by the server? (owner decision 2026-12-05: without the
+"""Enjaz Comprehensive Test — 1.6: item min_selling_price enforced by the server? (owner decision 2026-12-05: without the
 free-discount permission the minimum selling price governs). Sends the request directly, bypassing the page."""
 import sys
 from decimal import Decimal as D

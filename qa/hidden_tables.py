@@ -1,4 +1,4 @@
-"""Khattab Test — 2.3: a table that HAS rows but is hidden (display:none) at a given width, with no visible card list instead =
+"""Enjaz Comprehensive Test — 2.3: a table that HAS rows but is hidden (display:none) at a given width, with no visible card list instead =
 data the user cannot see. Run with the system python3: hidden_tables.py <base> <sweep.json> <outfile>"""
 import http.cookiejar, json, sys, urllib.parse, urllib.request
 from playwright.sync_api import sync_playwright
