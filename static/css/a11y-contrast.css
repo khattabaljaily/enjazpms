@@ -73,3 +73,12 @@ td.sales-money-col > span, .sales-money-col > span:not(.text-danger) { color: va
 [data-theme="dark"] .brand-mark:not(.brand-mark--on-light) .brand-wordmark { color: #f8fafc; }
 .ab-hero__actions .ab-btn:not(.ab-btn--primary) { color: #0e7490 !important; }
 .pr-benefit__title > span { color: #111827 !important; }
+
+/* round 4 */
+.cx-supplier-card-code, .cx-supplier-card-code code { color: var(--text-muted-aa) !important; }
+[data-theme="dark"] .cx-supplier-card-title { color: #f1f5f9 !important; }
+[data-theme="dark"] .opening-help span, [data-theme="dark"] .opening-help strong { color: #93c5fd !important; }
+.ts-btn--primary, .ts-btn--primary > span, .ts-tab--active, .ts-tab--active > span { color: var(--on-primary) !important; }
+.anl-period-badge, .adm-panel__action, .cx-stat-badge--primary { color: var(--text-gold) !important; }
+[data-theme="dark"] .cx-stat-badge--pending > span, [data-theme="dark"] .cx-stat-badge--warning > span { color: var(--text-warn) !important; }
+[data-theme="dark"] .cx-stat-badge--danger > span { color: var(--text-bad) !important; }
