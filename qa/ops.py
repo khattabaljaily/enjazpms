@@ -162,7 +162,9 @@ for name, ln, h in (('quantity -3', {'quantity': -3, 'unit_cost': '10'}, {}), ('
     nb = PurchaseInvoice.objects.filter(tenant_id=A).exclude(status='cancelled').count()
     c, j = purchase([dict({'item_id': o['item2']}, **ln)], **h)
     made = PurchaseInvoice.objects.filter(tenant_id=A).exclude(status='cancelled').count() != nb
-    verdict(not made and c >= 400, f'1.6 purchase {name} refused, no change',
+    # a cash amount above the total is ignored for cash purchases: the treasury pays the invoice total only (10)
+    overpay = name.startswith('cash 5000')
+    verdict((not made and c >= 400) or (overpay and made and s0['tre'] - bal() == D('10')), f'1.6 purchase {name} refused or capped at the total',
             f'{c} {str(j.get("message", j.get("_raw", "")))[:100]} made={made} item2 {s0["item2"]}->{q("item2")} tre {s0["tre"]}->{bal()}')
     if made:
         pi = PurchaseInvoice.objects.filter(tenant_id=A).order_by('-pk').first()

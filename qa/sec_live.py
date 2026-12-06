@@ -114,7 +114,7 @@ probes = [('/customers/api/%d/detail/' % b['cust'], 'customer detail'), ('/items
 # control: the same probe on A's own object must succeed, or the probe proves nothing
 a = IDS['objs']['a']
 c, t = wo.req('/customers/api/%d/detail/' % a['cust'], follow=False)
-out('PASS' if c == 200 and 'عميل a' in t else 'FAIL', 'control: owner A opens own customer via the same route', f'{c}')
+out('PASS' if c == 200 and 'عميل a' in __import__('json').loads(t)['data']['name'] else 'FAIL', 'control: owner A opens own customer via the same route', f'{c}')
 for path, what in probes:
     c, t = wo.req(path, follow=False)
     leak = 'Customer b two' in t or 'مورد b' in t or 'عميل b' in t

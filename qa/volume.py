@@ -1,6 +1,6 @@
 """Khattab Test — 1.11 volume: tenant C with a year of activity built through the system's own services
 (200 items, 300 customers, 3000 confirmed sale invoices over 365 days, cash/credit, plus customer payments), then every main
-page is timed and its SQL queries counted (MySQL 'Questions' around the single request; the test DB has no other traffic).
+page is timed (RUN ALONE: MySQL 'Questions' is server-wide, so any other test or script running at the same time inflates the counts) and its SQL queries counted (MySQL 'Questions' around the single request; the test DB has no other traffic).
 
   build:   PYTHONPATH=/tmp/<x>_kt:/tmp/kt_qa .env/bin/python /tmp/kt_qa/volume.py build
   measure: PYTHONPATH=/tmp/<x>_kt:/tmp/kt_qa .env/bin/python /tmp/kt_qa/volume.py measure <base_url>

@@ -56,7 +56,8 @@ for name, path, body in CASES:
         print('   created', inv.invoice_number, inv.status, 'customer tenant:', inv.customer and inv.customer.tenant_id,
               'stock tenant:', inv.stock.tenant_id)
 before = fingerprint()
-c, j = ow.js('/customers/payments/create/', {'customer_id': a['cust'], 'amount': '10', 'method': 'cash'})
+c, j = ow.js('/customers/payments/create/', {'customer_id': a['cust'], 'amount': '10', 'method': 'cash',
+                                                       'treasury_id': Treasury.objects.filter(tenant_id=A, is_system_default=True).first().pk})
 verdict(c == 200 and j.get('success'), 'control: customer payment with own customer succeeds on the same route',
         f'{c} {str(j.get("message", ""))[:80]}')
 summary('cross_fields')

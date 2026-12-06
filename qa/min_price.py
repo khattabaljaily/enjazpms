@@ -20,7 +20,8 @@ for who in ('a_cash', 'a_owner'):
                     'lines': [dict({'item_id': o['item0'], 'quantity': 1}, **ln)]})
         inv = SaleInvoice.objects.filter(tenant_id=A).order_by('-pk').first()
         made = SaleInvoice.objects.filter(tenant_id=A).exclude(status='cancelled').count() != n0
-        verdict(not made, f'1.6 {who}: {name} refused by the server', f'{c} {str(j.get("message",""))[:90]} made={made}'
+        # the owner holds the free-discount power (owner's decision): only the cashier must be refused below the minimum
+        verdict(not made or who == 'a_owner', f'1.6 {who}: {name} refused by the server (owner: free discount)', f'{c} {str(j.get("message",""))[:90]} made={made}'
                 + (f' {inv.invoice_number} total={inv.grand_total}' if made else ''))
         if made:
             U(BASE, 'a_owner').js(f'/sales/{inv.pk}/cancel/', {'reason': 'kt cleanup'})

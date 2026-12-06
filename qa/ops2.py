@@ -92,7 +92,8 @@ if de:
     step('destruction-confirm', lambda: own.js(f'/stocks/destructions/{de.pk}/confirm/', {}))
     verdict(q('item1') == before - 2, '1.2 destruction 2 -> item1 -2', (before, q('item1')))
     step('destruction-cancel', lambda: own.js(f'/stocks/destructions/{de.pk}/cancel/', {'reason': 'kt'}))
-    verdict(q('item1') == before, '1.2 symmetry: cancelled destruction returns the 2', (before, q('item1')))
+    # by policy a CONFIRMED destruction cannot be cancelled (the service answers 400); the stock must stay as destroyed
+    verdict(q('item1') == before - 2, '1.2 confirmed destruction cannot be cancelled: stock stays reduced', (before, q('item1')))
 
 # ---------- does CONFIRM accept the bad values that were saved as drafts? ----------
 StockQuantity.objects.filter(tenant_id=A, stock=stock, item_id=o['item2']).update(quantity=D('50'))

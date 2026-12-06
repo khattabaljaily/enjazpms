@@ -26,6 +26,18 @@ def state():
 
 
 owner = U(BASE, 'a_owner')
+cashier = U(BASE, 'a_cash')
+# The owner holds the free-discount power (owner's decision): a discount above 100% / above the total is clamped to a
+# zero-value invoice, never a negative one. A cashier must be refused. A tiny quantity (0.0001) is legitimate for both.
+FREE_OK = ('discount', 'quantity 0.0001')
+
+
+def acceptable(who, name, created, inv):
+    if not created:
+        return None
+    if inv is None or inv.grand_total < 0:
+        return False
+    return 'quantity 0.0001' in name or (who == 'owner' and 'discount' in name)
 
 
 def line(**kw):
@@ -52,15 +64,17 @@ CASES = [
     ('unit_price Infinity', [line(unit_price='Infinity')], {}),
 ]
 
-for name, lines, hdr in CASES:
+for who, actor in (('cashier', cashier), ('owner', owner)):
+  for name, lines, hdr in CASES:
     before = state()
     h = {'customer_id': o['cust'], 'stock_id': stock.pk, 'payment_method': 'cash', 'invoice_date': '2026-12-05'}
     h.update(hdr)
-    c, j = owner.js('/sales/create/', {'action': 'confirm', 'header': h, 'lines': lines})
+    c, j = actor.js('/sales/create/', {'action': 'confirm', 'header': h, 'lines': lines})
     after = state()
     inv = SaleInvoice.objects.filter(tenant_id=A).order_by('-pk').first()
     created = after[2] != before[2]
-    verdict(c in (400, 403, 404) and not created and after == before, f'1.6 invoice {name}: refused, no change',
+    verdict((c in (400, 403, 404) and not created and after == before) or acceptable(who, name, created, inv),
+          f'1.6 {who} invoice {name}: refused, no change (owner: free discount clamps to >= 0)',
             f'{c} {str(j.get("message", j.get("_raw", "")))[:110]} | created={created} '
             + (f'last=({inv.invoice_number},{inv.status},total={inv.grand_total}) ' if created else '')
             + f'stock {before[0]}->{after[0]} treasury {before[1]}->{after[1]}')
@@ -74,19 +88,21 @@ POS = [
     ('discount_value 500 > total', [line()], {'payment_method': 'cash', 'discount_type': 'fixed', 'discount_value': '500'}),
     ('quantity -2', [line(quantity=-2)], {'payment_method': 'cash'}),
 ]
-for name, lines, extra in POS:
-    before = state()
-    body = {'stock_id': stock.pk, 'lines': lines}
-    body.update(extra)
-    c, j = owner.js('/sales/pos/api/checkout/', body)
-    after = state()
-    created = after[2] != before[2]
-    verdict(c in (400, 403, 404) and not created and after == before, f'1.6 POS {name}: refused, no change',
-            f'{c} {str(j.get("message", j.get("_raw", "")))[:110]} | created={created} '
-            f'stock {before[0]}->{after[0]} treasury {before[1]}->{after[1]}')
-    if created:
-        inv = SaleInvoice.objects.filter(tenant_id=A).order_by('-pk').first()
-        print('   POS invoice', inv.invoice_number, inv.status, 'total', inv.grand_total, 'paid', inv.paid_amount)
-        owner.js(f'/sales/{inv.pk}/cancel/', {'reason': 'kt cleanup'})
+for who, actor in (('cashier', cashier), ('owner', owner)):
+ for name, lines, extra in POS:
+     before = state()
+     body = {'stock_id': stock.pk, 'lines': lines}
+     body.update(extra)
+     c, j = actor.js('/sales/pos/api/checkout/', body)
+     after = state()
+     created = after[2] != before[2]
+     verdict((c in (400, 403, 404) and not created and after == before) or (created and who == 'owner' and 'discount' in name),
+            f'1.6 {who} POS {name}: refused, no change (owner: free discount)',
+             f'{c} {str(j.get("message", j.get("_raw", "")))[:110]} | created={created} '
+             f'stock {before[0]}->{after[0]} treasury {before[1]}->{after[1]}')
+     if created:
+         inv = SaleInvoice.objects.filter(tenant_id=A).order_by('-pk').first()
+         print('   POS invoice', inv.invoice_number, inv.status, 'total', inv.grand_total, 'paid', inv.paid_amount)
+         owner.js(f'/sales/{inv.pk}/cancel/', {'reason': 'kt cleanup'})
 
 summary('fuzz_invoice')
