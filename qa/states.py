@@ -39,7 +39,7 @@ def new_invoice(status, pm='credit'):
         own.js(f'/sales/{inv.pk}/cancel/', {'reason': 'kt'})
     if status == 'returned':
         ln = inv.lines.first()
-        own.js(f'/sales/{inv.pk}/return/', {'action': 'confirm', 'header': {'refund_method': 'credit'},
+        own.js(f'/sales/{inv.pk}/return/', {'action': 'confirm', 'header': {'refund_method': 'balance'},
                                             'lines': [{'invoice_line_id': ln.pk, 'returned_quantity': '2'}]})
     inv.refresh_from_db()
     return inv
@@ -53,7 +53,7 @@ ACTIONS = {
                                    'payment_method': 'credit', 'invoice_date': '2026-12-05'},
                                    'lines': [{'item_id': o['item0'], 'quantity': 3, 'unit_price': '100'}]}),
     'delete draft': lambda i: own.js(f'/sales/{i.pk}/delete-draft/', {}),
-    'return 1': lambda i: own.js(f'/sales/{i.pk}/return/', {'action': 'confirm', 'header': {'refund_method': 'credit'},
+    'return 1': lambda i: own.js(f'/sales/{i.pk}/return/', {'action': 'confirm', 'header': {'refund_method': 'balance'},
                                  'lines': [{'invoice_line_id': i.lines.first().pk, 'returned_quantity': '1'}]}),
 }
 # expected: True = allowed, False = must be refused with no effect ('policy' = owner decides; recorded, not judged)

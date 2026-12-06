@@ -1027,6 +1027,11 @@ def confirm_sale_return(sale_return: SaleReturn, user) -> SaleReturn:
         raise ValueError(
             "يمكن إرجاع الفواتير المؤكدة فقط."
         )
+    # KT-47: an unknown refund method used to confirm the return (stock back in) with no refund at all
+    if sale_return.refund_method not in dict(SaleReturn.REFUND_METHOD_CHOICES):
+        raise ValueError('طريقة الاسترداد غير صحيحة.')
+    if sale_return.refund_method == 'balance' and not invoice.customer_id:
+        raise ValueError('الرصيد الدائن يتطلب فاتورة لعميل محدد.')
 
     if hasattr(invoice, 'insurance_claim') and invoice.insurance_claim.status not in ('draft', 'cancelled'):
         raise ValueError('لا يمكن إرجاع فاتورة مرتبطة بمطالبة تأمين نشطة — يجب إلغاء المطالبة أولاً.')

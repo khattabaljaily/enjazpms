@@ -701,6 +701,9 @@ def confirm_purchase_return(purchase_return: PurchaseReturn, user) -> PurchaseRe
     invoice = purchase_return.original_invoice
     if invoice.status not in ('confirmed', 'partially_returned'):
         raise ValueError('يمكن إرجاع أوامر الشراء المؤكدة فقط.')
+    # KT-47: an unknown refund method must not confirm a return without any settlement
+    if purchase_return.refund_method not in dict(PurchaseReturn.REFUND_CHOICES):
+        raise ValueError('طريقة التسوية غير صحيحة.')
 
     tenant = purchase_return.tenant
     lines = list(purchase_return.lines.select_related('invoice_line', 'item'))
