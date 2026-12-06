@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from django.shortcuts import get_object_or_404, redirect, render
 
 from decimal import Decimal
-from apps.accounts.decorators import require_permission, branch_scope_exempt
+from apps.accounts.decorators import branch_scope_exempt, require_any_permission, require_permission
 from apps.core.utils import dt_ordering, filter_by_branch_via
 from .forms import CategoryForm, ItemForm, UnitForm
 from .models import Category, Item, Unit, BOMRecipe, BOMLine, ItemBatch
@@ -1178,7 +1178,8 @@ def category_table_api(request):
 
 
 @login_required
-@require_permission('view_categories')
+# KT-48: the item screen fills its category select from here, so whoever sees items may read the category names
+@require_any_permission('view_categories', 'view_items')
 def category_options_api(request):
     tenant = _ensure_tenant(request)
     if not tenant:
