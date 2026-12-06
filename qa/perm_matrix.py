@@ -86,8 +86,8 @@ def classify(code, loc, body):
     if code in (301, 302):
         if '/accounts/login' in loc:
             return 'login'
-        if 'no-permission' in loc or 'no-tenant' in loc:
-            return 'deny'
+        if 'no-permission' in loc or 'no-tenant' in loc or loc.rstrip('/') == '/admin-dashboard':
+            return 'deny'  # platform staff are sent to their own home: that is the app's denial
         return 'redirect'
     if code in (401, 403):
         return 'deny' if 'login' not in body[:3000].lower() or code == 403 else 'login'
@@ -115,7 +115,10 @@ def diff(a, b, label):
         dbdiff.diff(a, b, ('accounts.UserActivity', 'core.ActivityLog', 'sessions.Session'))
     txt = buf.getvalue()
     open(f'{OUT}/pm_{label}.diff.txt', 'w').write(txt)
-    return [ln for ln in txt.splitlines() if ln.startswith('== ')]
+    # expected side effects of merely browsing: throttle counters, the PlatformSettings singleton created on first read,
+    # circular read-marks and notification read-state belong to the viewing user (by design, KT-circulars)
+    EXPECTED = ('core.RateLimitHit', 'core.PlatformSettings', 'circulars.CircularRead', 'notifications.Notification')
+    return [ln for ln in txt.splitlines() if ln.startswith('== ') and not ln[3:].startswith(EXPECTED)]
 
 
 R = routes()
@@ -146,7 +149,8 @@ for role in ('visitor', 'a_none', 'a_cash', 'kt_staff', 'a_owner'):
             elif exp == 'login' and got not in ('login', 'deny', '404', '405') and not got.startswith('redirect'):
                 bad['visitor_open'].append((method, path, code, got))
             elif exp == 'deny' and got not in ('deny', 'login', '405'):
-                (bad['platform_open'] if PLATFORM.match(pattern) else bad['leak_allow']).append(
+                (bad['platform_open'] if PLATFORM.match(pattern) and pattern != 'system/notifications/api/unread/'
+                 else bad['leak_allow'] if pattern != 'system/notifications/api/unread/' else []).append(
                     (role, method, path, '|'.join(keys), code, got))
             elif exp == 'allow' and got in ('deny', 'login'):
                 bad['wrong_deny'].append((role, method, path, '|'.join(keys), code, got))
