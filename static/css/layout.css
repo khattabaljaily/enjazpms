@@ -789,7 +789,7 @@
 }
 
 [data-theme="dark"] .nav-sublink {
-    color: #64748b;
+    color: var(--text-tertiary);
 }
 
 .nav-sublink:hover {
@@ -815,7 +815,7 @@
 
 /* ── Submenu group label ── */
 .nav-submenu-label {
-    font-size: 0.62rem;
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.07em;
@@ -823,11 +823,10 @@
     padding: 0.6rem 0.85rem 0.2rem;
     pointer-events: none;
     list-style: none;
-    opacity: 0.75;
 }
 
 [data-theme="dark"] .nav-submenu-label {
-    color: #475569;
+    color: var(--text-tertiary);
 }
 
 /* ── Sidebar footer (user info) ── */

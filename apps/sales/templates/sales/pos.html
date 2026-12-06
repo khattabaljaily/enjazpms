@@ -44,7 +44,7 @@
                 <input type="text" id="posSearch" placeholder="ابحث بالاسم، SKU، باركود…" autocomplete="off" spellcheck="false">
             </div>
 
-            <select id="posStock" class="pos-stock-select">
+            <select id="posStock" class="pos-stock-select" aria-label="المخزن">
                 {% for s in stocks %}
                 <option value="{{ s.id }}" {% if s == default_stock %}selected{% endif %}>{{ s.name }}{% if s.branch %} — {{ s.branch.name }}{% endif %}</option>
                 {% endfor %}
@@ -116,11 +116,11 @@
                 <span class="pos-total-val" id="totSubtotal">0.00</span>
             </div>
             <div class="pos-discount-row">
-                <select id="discountType" class="pos-discount-type">
+                <select id="discountType" class="pos-discount-type" aria-label="نوع الخصم">
                     <option value="fixed">خصم ثابت</option>
                     <option value="percent">خصم %</option>
                 </select>
-                <input type="number" id="discountValue" class="pos-discount-input" min="0" step="1">
+                <input type="number" id="discountValue" class="pos-discount-input" aria-label="قيمة الخصم" min="0" step="1">
             </div>
             <div class="pos-total-row" id="discountRow" style="display:none;">
                 <span>الخصم</span>

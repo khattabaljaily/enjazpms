@@ -2409,3 +2409,16 @@ main .content { padding-bottom: 96px; }
     .page-link { min-height: 40px; min-width: 40px; display: inline-flex; align-items: center; justify-content: center; }
     .cx-select-sm, .cx-toolbar-end .form-select, .ts-field .form-control { min-height: 40px; }
 }
+
+/* ── الجوال، الجولة الثالثة من اختبار خطاب: ما وجده مسح الواجهات الكامل بعد KT-39 ───────────────
+   أزرار رؤوس لوحات المساعد والمساعدة والدليل (27-30px)، وأزرار «إضافة» و«طباعة» (31-35px)، وعناوين بطاقات المصروفات
+   والمخازن والمستندات ومؤشرات التقارير وخلايا الجداول (10-11.9px). */
+@media (max-width: 768px) {
+    .ai-header-btn, .help-header-btn, .training-header-btn, .ai-adv-btn { min-width: 40px !important; min-height: 40px !important; }
+    .ai-suggestion, .cx-btn-add, .cx-btn-secondary, .cx-btn-danger, .cx-btn-ghost, .rpt-hero-btn { min-height: 40px; }
+    .cx-expense-card-meta-label, .cx-expense-card-desc, .cx-stock-card-meta-label, .cx-stock-card-badge,
+    .doc-card-label, .doc-card-value, .doc-panel-badge, .rpt-kpi-label, .db-cat-pct, .db-ring-sub, .sales-panel-note,
+    .page-head-subtitle, .nav-submenu-label, table tbody td, table tbody td code, .badge {
+        font-size: 12px !important;
+    }
+}

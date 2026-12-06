@@ -466,13 +466,13 @@
 
 .pr-card__price-period {
     font-size: 0.85rem;
-    color: #94a3b8;
+    color: #64748b;
     font-weight: 500;
 }
 
 .pr-card__price-alt {
     font-size: 0.75rem;
-    color: #94a3b8;
+    color: #64748b;
     margin-top: -0.5rem;
 }
 
@@ -628,7 +628,7 @@
 
 .pr-calc__alt {
     font-size: 0.75rem;
-    color: #94a3b8;
+    color: #64748b;
 }
 
 .pr-card__features {
