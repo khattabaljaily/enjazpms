@@ -1,0 +1,75 @@
+/* KT-39: WCAG AA contrast. Owner decision 2026-12-06: dark text on gold buttons + slightly deeper text colours.
+   Loaded last; changes only text colours (and the danger button fill), never layout. */
+:root { --on-primary: #111827; --text-gold: #8f5709; --text-ok: #047857; --text-bad: #b91c1c; --text-warn: #92400e; --text-teal: #0f766e; --text-blue: #1d4ed8; --text-muted-aa: #4b5563; }
+[data-theme="dark"] { --text-gold: #f6a821; --text-ok: #6ee7b7; --text-bad: #fca5a5; --text-warn: #fcd34d; --text-teal: #5eead4; --text-blue: #93c5fd; --text-muted-aa: #cbd5e1; }
+
+/* Filled gold controls: dark text in both themes */
+.cx-btn-add, .cx-btn-add span, .cx-btn-primary, .cx-btn-primary:hover, .cx-filter-tab.active,
+.pr-topbar__cta, .pr-benefit__title > span { color: var(--on-primary) !important; }
+.cx-btn-danger, .cx-btn-danger span { background-color: #dc2626; }
+
+/* Gold used as text */
+code, .cxr-code, .act-detail-btn, .act-user, .ntf-link, .nav-sublink.active, .nav-link.active,
+.cx-stat-badge--primary span, .pr-card__badge, .pr-btn--outline, .pr-section-kicker,
+.pr-card__per-branch, .pr-card__per-branch bdi, .pr-card__calc-link { color: var(--text-gold); }
+
+/* Status / money text */
+.badge:not([class*="bg-"]):not([class*="text-bg"]), .cx-badge--danger, .cx-stat-badge--danger span, .text-danger, .rpt-neg, .db-status-val--danger, .db-stock-qty, .cxr-bal--neg { color: var(--text-bad); }
+.cx-badge--success, .cxr-status--on, .cxr-bal--pos, .cx-stat-badge--success span, .db-status-val--ok { color: var(--text-ok); }
+.cx-badge--warning { color: var(--text-warn); }
+.rpt-pos { color: var(--text-teal); }
+.cx-stat-badge--info span, .page-link { color: var(--text-blue); }
+.usr-tenant-pill, .t-badge--muted, .sales-money-col > span, .login-footer { color: var(--text-muted-aa); }
+.qty-badge--ok, .rpt-unit-note { color: var(--text-ok); }
+.badge.bg-warning { color: #111827; }
+
+/* Inline-coloured table cells / numbers (set in templates) */
+[style*="color:#11998e"], [style*="color: #11998e"] { color: var(--text-teal) !important; }
+[style*="color:#ef4444"], [style*="color: #ef4444"] { color: var(--text-bad) !important; }
+[style*="color:#10b981"], [style*="color: #10b981"] { color: var(--text-ok) !important; }
+[style*="color:#f59e0b"], [style*="color: #f59e0b"] { color: var(--text-warn) !important; }
+[style*="color:#4facfe"], [style*="color: #4facfe"] { color: var(--text-blue) !important; }
+html:not([data-theme="dark"]) [style*="color:#f6a821"], html:not([data-theme="dark"]) [style*="color: #f6a821"] { color: var(--text-gold) !important; }
+
+/* POS screen */
+.pos-item-price { color: var(--text-gold); }
+.pos-item-qty.low { color: var(--text-warn); }
+.pos-cat-btn.active:not(.pos-cat-btn--service) { color: var(--on-primary) !important; }
+.pos-cat-btn--service:not(.active) { color: var(--text-teal); }
+.pos-cat-btn--service.active { background: #0f766e; border-color: #0f766e; color: #fff; }
+
+/* ---- round 2: the same colours, stronger than page-level rules ---- */
+code, .cxr-code, .nav-link.active, .nav-link-toggle, .nav-sublink.active, .auth-footer a, .auth-options a, p.text-muted a,
+.progress-step.active .progress-step-label, .ntf-ai-btn, .adm-badge--plan, .tnr-plan.plan-pro, .tnr-exp--lifetime,
+.subscription-plan-badge, td > a.btn.btn-sm, .anl-cust-val { color: var(--text-gold) !important; }
+td.sales-money-col > span, .sales-money-col > span:not(.text-danger) { color: var(--text-muted-aa) !important; }
+.usr-tenant-pill, .usr-badge--neutral, .usr-badge--never, .meta-pill, .db-panel-meta, .badge.ms-1:not([class*="bg-"]), a > small, .rd-meta-value > span,
+.rd-form-label > span, .rd-or-divider, .tsd-btn--outline, div > p.text-muted { color: var(--text-muted-aa) !important; }
+.t-badge--muted { color: #475569 !important; }
+.text-danger, .text-danger.fw-bold, td.text-danger, strong.text-danger, .usr-badge--inactive, .badge-status--open, .ntf-priority--high,
+.doc-trow-val--red, .bk-last-backup--none, .db-kpi-tag--down, .profile-action-btn--danger > span { color: var(--text-bad) !important; }
+.usr-badge--active, .adm-badge--active, .db-kpi-tag--up, .doc-trow-val--green, .doc-pill--success, .doc-balance-tag--ok,
+.text-success, .anl-kpi--profit .anl-kpi-value, .anl-panel-meta, .rpt-kpi--emerald .rpt-kpi-value, .profile-action-btn--success > span { color: var(--text-ok) !important; }
+.rpt-kpi--amber .rpt-kpi-value, .rpt-kpi--purple .rpt-kpi-value, .text-warning, .cx-kpi-card--warning .cx-kpi-value, .bk-type--pre_restore,
+.profile-action-btn--warning > span { color: var(--text-warn) !important; }
+.rpt-kpi--blue .rpt-kpi-value, .rpt-kpi--teal .rpt-kpi-value, .profile-action-btn--primary > span { color: var(--text-blue) !important; }
+.rpt-kpi--orange .rpt-kpi-value { color: #be185d !important; }
+[data-theme="dark"] .rpt-kpi--orange .rpt-kpi-value { color: #f9a8d4 !important; }
+.rpt-kpi--cyan .rpt-kpi-value { color: #0e7490 !important; }
+[data-theme="dark"] .rpt-kpi--cyan .rpt-kpi-value { color: #67e8f9 !important; }
+.ts-tab--active > span, .ts-btn > span, .ab-topbar__cta, .ab-hero__actions .ab-btn--primary { color: var(--on-primary) !important; }
+
+/* Pricing / marketing pages stay light in both themes: fixed deep colour */
+.pr-card__badge, .pr-btn--outline, .pr-section-kicker, .pr-card__per-branch, .pr-card__per-branch bdi, .pr-card__calc-link, .ab-btn--ghost { color: #8f5709 !important; }
+
+/* round 3 */
+[style*="color:#c9840f"], [style*="color: #c9840f"] { color: var(--text-gold) !important; }
+[style*="color:#00d2ff"], [style*="color: #00d2ff"] { color: #0e7490 !important; }
+[data-theme="dark"] [style*="color:#00d2ff"], [data-theme="dark"] [style*="color: #00d2ff"] { color: #67e8f9 !important; }
+[data-theme="dark"] .emp-section-title { color: #0f172a !important; }
+[data-theme="dark"] .exp-alert__title { color: #fecaca !important; }
+[data-theme="dark"] .exp-alert__desc { color: #fca5a5 !important; }
+[data-theme="dark"] .db-kpi-tag--info { color: #93c5fd !important; }
+[data-theme="dark"] .brand-mark:not(.brand-mark--on-light) .brand-wordmark { color: #f8fafc; }
+.ab-hero__actions .ab-btn:not(.ab-btn--primary) { color: #0e7490 !important; }
+.pr-benefit__title > span { color: #111827 !important; }
