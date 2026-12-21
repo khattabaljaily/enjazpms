@@ -35,6 +35,12 @@
             &nbsp;·&nbsp; {{ total_size|filesizeformat }}
         </div>
     </div>
+    {% if request.user.is_superuser %}
+    <a class="cx-btn-primary" href="{% url 'core:admin_data_reset' tenant.slug %}" style="background:#b42318;margin-inline-end:.5rem">
+        <i class="fas fa-eraser"></i>
+        تصفير البيانات
+    </a>
+    {% endif %}
     <button class="cx-btn-primary" id="btnNewBackup">
         <i class="fas fa-plus"></i>
         نسخة احتياطية جديدة

@@ -1,0 +1,117 @@
+{% extends "layouts/dashboard.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/backup.css' %}?v=1.2">
+<style>
+.dr-item{display:flex;gap:.75rem;align-items:flex-start;padding:.8rem 1rem;border:1px solid var(--border-color);border-radius:10px;margin-bottom:.6rem;background:var(--bg-primary)}
+.dr-item input{margin-top:.35rem;width:1.1rem;height:1.1rem;flex:none}
+.dr-item label{flex:1;cursor:pointer;margin:0}
+.dr-title{font-weight:700}
+.dr-help{color:var(--text-secondary);font-size:.85rem;margin-top:.15rem}
+.dr-count{flex:none;font-weight:700;font-size:.85rem;padding:.15rem .6rem;border-radius:20px;background:var(--bg-secondary)}
+.dr-kind{font-size:.72rem;color:var(--text-secondary)}
+.dr-warn{background:#fff4e5;border:1px solid #f5c26b;color:#7a4b00;border-radius:10px;padding:.7rem 1rem;margin-bottom:.6rem;font-size:.88rem}
+.dr-danger{border:1px solid #b42318;border-radius:12px;padding:1rem;margin-top:1rem}
+.dr-keep{color:var(--text-secondary);font-size:.88rem;line-height:1.9}
+</style>
+{% endblock %}
+
+{% block page_header %}{% endblock %}
+
+{% block content %}
+<div class="cx-scene">
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb" style="font-family:'Cairo',sans-serif; font-size:.84rem;">
+        <li class="breadcrumb-item"><a href="{% url 'core:admin_backup' %}">النسخ الاحتياطي</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'core:admin_backup_detail' tenant.slug %}">{{ tenant.name }}</a></li>
+        <li class="breadcrumb-item active">تصفير البيانات</li>
+    </ol>
+</nav>
+
+<div class="cx-panel" style="padding:1.2rem">
+    <h4 style="margin-bottom:.4rem"><i class="fas fa-eraser me-2"></i>تصفير بيانات «{{ tenant.name }}»</h4>
+    <p class="dr-help" style="margin-bottom:1rem">
+        للمشترك الذي جرّب النظام ويريد البدء من جديد. اختر ما تريد تصفيره؛ كل بند مستقل.
+        قبل التنفيذ تُنشأ <strong>نسخة احتياطية تلقائية</strong> (نسخة أمان) تستطيع الرجوع إليها من صفحة النسخ الاحتياطي.
+        ترقيم الفواتير والسندات يعود إلى 1 تلقائياً مع حذف أصحابها.
+    </p>
+
+    <div id="drHints"></div>
+
+    {% for g in groups %}
+    <div class="dr-item">
+        <input type="checkbox" class="dr-check" id="dr_{{ g.key }}" value="{{ g.key }}" {% if g.default %}checked{% endif %}>
+        <label for="dr_{{ g.key }}">
+            <div class="dr-title">{{ g.label }} <span class="dr-kind">· {% if g.kind == 'delete' %}حذف{% else %}تصفير قيم{% endif %}</span></div>
+            <div class="dr-help">{{ g.help }}</div>
+        </label>
+        <span class="dr-count">{{ g.count }}</span>
+    </div>
+    {% endfor %}
+
+    <div class="dr-keep">
+        <strong>يبقى دائماً:</strong> المستخدمون ومجموعات الصلاحيات، إعدادات المشترك والاشتراك والفروع، التصنيفات والوحدات والمنتجات (بأسعارها)،
+        العملاء والموردون والوكلاء والموظفون، المخازن والخزائن والحسابات البنكية، إعدادات المتجر.
+    </div>
+
+    <div class="dr-danger">
+        <div style="font-weight:700;color:#b42318;margin-bottom:.6rem"><i class="fas fa-triangle-exclamation me-1"></i>عملية لا رجعة فيها إلا من النسخة الاحتياطية</div>
+        <div class="row g-2">
+            <div class="col-md-6">
+                <label class="dr-help">اكتب معرّف المشترك للتأكيد: <code>{{ tenant.slug }}</code></label>
+                <input type="text" id="drConfirm" class="form-control" autocomplete="off" dir="ltr">
+            </div>
+            <div class="col-md-6">
+                <label class="dr-help">كلمة مرورك</label>
+                <input type="password" id="drPassword" class="form-control" autocomplete="current-password">
+            </div>
+        </div>
+        <button class="cx-btn-primary mt-3" id="drRun" style="background:#b42318"><i class="fas fa-eraser"></i> نفّذ التصفير</button>
+        <div id="drMsg" class="mt-2" style="display:none"></div>
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function(){
+  var HINTS = [
+    ['sales','party_balances','حذفت المبيعات دون تصفير أرصدة العملاء الافتتاحية: قد يبقى للعملاء رصيد افتتاحي.'],
+    ['sales','stock_ops','حذفت المبيعات دون عمليات المخزون: تبقى حركات مخزون بلا فواتير.'],
+    ['purchases','stock_ops','حذفت المشتريات دون عمليات المخزون: تبقى حركات مخزون بلا فواتير.'],
+    ['sales','treasury_ops','حذفت المبيعات دون حركات الخزائن: تبقى حركات تحصيل بلا فواتير.'],
+    ['purchases','treasury_ops','حذفت المشتريات دون حركات الخزائن: تبقى حركات دفع بلا فواتير.'],
+    ['stock_ops','stock_qty','حذفت حركات المخزون دون تصفير الكميات: تبقى الكميات الحالية كما هي.'],
+    ['treasury_ops','treasury_bal','حذفت حركات الخزائن دون تصفير الأرصدة: تبقى الأرصدة الحالية كما هي.']
+  ];
+  var checks = document.querySelectorAll('.dr-check');
+  function selected(){ return Array.prototype.filter.call(checks,function(c){return c.checked}).map(function(c){return c.value}); }
+  function hints(){
+    var sel = selected(), box = document.getElementById('drHints'); box.innerHTML='';
+    HINTS.forEach(function(h){
+      if (sel.indexOf(h[0])>-1 && sel.indexOf(h[1])<0){
+        var d=document.createElement('div'); d.className='dr-warn'; d.textContent=h[2]; box.appendChild(d);
+      }
+    });
+  }
+  checks.forEach(function(c){ c.addEventListener('change',hints); }); hints();
+  function csrf(){ var m=document.cookie.match(/csrftoken=([^;]+)/); return m?m[1]:''; }
+  document.getElementById('drRun').addEventListener('click', function(){
+    var msg=document.getElementById('drMsg'), sel=selected(), btn=this;
+    msg.style.display='block';
+    if(!sel.length){ msg.className='text-danger'; msg.textContent='اختر بنداً واحداً على الأقل'; return; }
+    btn.disabled=true; msg.className='text-muted'; msg.textContent='جارٍ إنشاء النسخة الاحتياطية ثم التصفير...';
+    fetch('{% url "core:admin_data_reset_api" tenant.slug %}',{method:'POST',
+      headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},
+      body:JSON.stringify({selection:sel,confirm:document.getElementById('drConfirm').value,password:document.getElementById('drPassword').value})})
+    .then(function(r){return r.json()}).then(function(d){
+      btn.disabled=false;
+      if(d.success){ msg.className='text-success'; msg.textContent='تم التصفير. نسخة الأمان محفوظة في صفحة النسخ الاحتياطي.'; setTimeout(function(){location.reload()},1800); }
+      else { msg.className='text-danger'; msg.textContent=d.message||'فشل التصفير'; }
+    }).catch(function(){ btn.disabled=false; msg.className='text-danger'; msg.textContent='تعذّر الاتصال'; });
+  });
+})();
+</script>
+{% endblock %}

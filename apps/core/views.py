@@ -22,7 +22,7 @@ from django.views.decorators.cache import never_cache
 from datetime import datetime, timedelta, date as date_type
 from django.utils import timezone as dj_timezone
 
-from .models import Settings, Tenant, BusinessType, SupportTicket, SupportMessage, TenantBackup, SocialMediaPost, Branch
+from .models import Settings, Tenant, BusinessType, SupportTicket, SupportMessage, TenantBackup, SocialMediaPost, Branch, ActivityLog
 from apps.notifications.models import Notification
 from .forms import TenantForm, BranchForm
 from .constants import COUNTRY_CHOICES, COUNTRY_TIMEZONE_MAP, COUNTRY_CURRENCY_MAP, TIMEZONE_CURRENCY_MAP, CURRENCY_AR, DEFAULT_COUNTRY, get_timezone_for_country, CURRENCY_CHOICES
@@ -1395,6 +1395,53 @@ def admin_backup_create_api(request, tenant_slug):
         return JsonResponse({'success': False, 'message': 'فشل إنشاء النسخة الاحتياطية'}, status=500)
     except Exception as exc:
         return JsonResponse({'success': False, 'message': public_error(exc)}, status=500)
+
+
+@login_required
+def admin_data_reset(request, tenant_slug):
+    """صفحة تصفير بيانات مشترك (عمليات تجريبية) — للسوبريوزر فقط"""
+    if not request.user.is_superuser:
+        return redirect('core:no_permission')
+    from .data_reset import preview, default_selection
+    tenant = get_object_or_404(Tenant, slug=tenant_slug)
+    return render(request, 'core/admin_data_reset.html', {
+        'tenant': tenant,
+        'groups': preview(tenant),
+        'default_selection': default_selection(),
+    })
+
+
+@login_required
+@require_POST
+def admin_data_reset_api(request, tenant_slug):
+    """API: تنفيذ التصفير للبنود المختارة (نسخة احتياطية تلقائية أولاً)"""
+    err = _superuser_required(request)
+    if err:
+        return err
+    tenant = get_object_or_404(Tenant, slug=tenant_slug)
+    try:
+        payload = json.loads(request.body or '{}')
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'message': 'بيانات غير صالحة'}, status=400)
+    if str(payload.get('confirm', '')).strip() != tenant.slug:
+        return JsonResponse({'success': False, 'message': 'اكتب معرّف المشترك (slug) بدقة للتأكيد'}, status=400)
+    if not request.user.check_password(str(payload.get('password', ''))):
+        return JsonResponse({'success': False, 'message': 'كلمة المرور غير صحيحة'}, status=400)
+    selection = payload.get('selection') or []
+    from .data_reset import GROUPS, reset_tenant_data
+    if not isinstance(selection, list) or not selection or any(k not in GROUPS for k in selection):
+        return JsonResponse({'success': False, 'message': 'اختر بنداً واحداً على الأقل'}, status=400)
+    try:
+        out = reset_tenant_data(tenant, selection)
+    except Exception as exc:
+        return JsonResponse({'success': False, 'message': public_error(exc)}, status=500)
+    labels = [GROUPS[k]['label'] for k in selection]
+    ActivityLog.objects.create(
+        tenant=tenant, user=request.user, action='delete', model_name='DataReset',
+        description='تصفير بيانات المشترك بواسطة الإدارة: ' + '، '.join(labels),
+        metadata={'selection': selection, 'results': out['results'], 'backup_id': out['backup_id']},
+    )
+    return JsonResponse({'success': True, 'message': 'تم التصفير بنجاح', **out})
 
 
 @login_required
