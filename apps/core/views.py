@@ -2394,9 +2394,19 @@ def tenant_delete_api(request, pk):
 
     tenant = get_object_or_404(Tenant, pk=pk)
     name = tenant.name
+    # سجلات اشتراك المشترك مالية تخص المنصة (إيرادات وإيصالات مرقّمة): تمنع الحذف عمداً، ويُفحص ذلك قبل أي حذف.
+    if tenant.subscription_payments.exists() or tenant.subscription_invoices.exists():
+        return JsonResponse({
+            'success': False,
+            'message': f'لا يمكن حذف "{name}" لأن له سجلات اشتراك مالية (دفعات أو مطالبات) يجب أن تبقى في حسابات المنصة. يمكنك تعليقه بدلاً من حذفه.',
+        }, status=400)
+
+    from django.db import transaction
     try:
-        _delete_tenant_data(tenant)
-        tenant.delete()
+        # معاملة واحدة: إما أن يُحذف المشترك كله أو لا يتغير شيء.
+        with transaction.atomic():
+            _delete_tenant_data(tenant)
+            tenant.delete()
     except Exception as e:
         import logging
         logging.getLogger(__name__).error('tenant_delete_api error pk=%s: %s', pk, e, exc_info=True)
@@ -2432,7 +2442,10 @@ def _delete_tenant_data(tenant):
             StockTransferLine, StockTransfer,
             ManufacturingOrder,
             StockDestructionLine, StockDestruction,
+            ShipmentLine, Shipment,
         )
+        from apps.requisitions.models import PurchaseRequisitionLine, PurchaseRequisition
+        from apps.branch_transfers.models import BranchTransfer
         from apps.purchases.models import PurchaseRFQLine, PurchaseRFQ
         from apps.items.models import BOMRecipe
         from apps.store.models import OnlineOrderLine, OnlineOrder
@@ -2441,6 +2454,12 @@ def _delete_tenant_data(tenant):
             InsuranceClaimLine, InsuranceClaimSettlement, InsuranceClaim, InsuranceMember,
         )
 
+        # --- enterprise documents (PROTECT Branch / Stock / Item / Treasury / BankAccount) ---
+        ShipmentLine.objects.filter(**t).delete()
+        Shipment.objects.filter(**t).delete()
+        PurchaseRequisitionLine.objects.filter(**t).delete()
+        PurchaseRequisition.objects.filter(**t).delete()
+        BranchTransfer.objects.filter(**t).delete()
         # --- treasury/bank transfers (TreasuryTransfer.from_treasury/to_treasury,
         #     BankAccountTransfer.from_bank_account/to_bank_account,
         #     TreasuryBankTransfer.treasury/bank_account — all PROTECT) must be

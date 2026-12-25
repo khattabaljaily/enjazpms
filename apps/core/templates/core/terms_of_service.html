@@ -673,6 +673,7 @@
           </svg>
           لا توافق على الشروط؟
           <a href="{% url 'accounts:logout' %}">تسجيل الخروج</a>
+          {% if impersonating %}<a href="{% url 'accounts:exit_impersonation' %}">العودة إلى حساب المشرف</a>{% endif %}
         </div>
       </div>
     </div><!-- /.accept-card -->

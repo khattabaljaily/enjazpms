@@ -19,7 +19,7 @@ logger = logging.getLogger('apps.errors')
 GENERIC = 'تعذّر إتمام العملية بسبب خطأ غير متوقع. حاول مرة أخرى، وإن تكرر فتواصل مع الدعم الفني.'
 _ARABIC = re.compile('[؀-ۿ]')
 _TECHNICAL = re.compile(
-    r"matching query|class '|<class|column|Traceback|IntegrityError|Duplicate entry|OperationalError|"
+    r"matching query|Cannot delete|foreign key|class '|<class|column|Traceback|IntegrityError|Duplicate entry|OperationalError|"
     r"object has no attribute|NoneType|invalid literal|Out of range|ConversionSyntax|InvalidOperation|"
     r"DoesNotExist|KeyError|TypeError|errno|\(\d{4},|SELECT |INSERT |UPDATE |File \"",
     re.IGNORECASE)

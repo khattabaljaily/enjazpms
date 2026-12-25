@@ -8,13 +8,18 @@ from django.core.cache import cache
 from django.utils import timezone
 from apps.core.models import Tenant, current_branch_id
 
+# الخروج من «دخول كمدير المشترك» متاح مهما كانت حالة المشترك (منتهٍ، معلّق، بانتظار الاعتماد، لم يقبل الاتفاقية)،
+# وإلا بقي المشرف العام عالقاً في حساب المشترك. الـ view نفسه لا يفعل شيئاً لمن لم يدخل بهذه الخاصية.
+EXIT_IMPERSONATION_PATH = '/accounts/exit-impersonation/'
+
 
 class MaintenanceModeMiddleware:
     """
     يتحقق من وضع الصيانة — يعيد توجيه غير السوبر أدمن لصفحة الصيانة
     """
 
-    EXEMPT_PATHS = ['/admin/', '/static/', '/media/', '/accounts/login/', '/accounts/api/login/', '/accounts/logout/']
+    EXEMPT_PATHS = ['/admin/', '/static/', '/media/', '/accounts/login/', '/accounts/api/login/', '/accounts/logout/',
+                    EXIT_IMPERSONATION_PATH]
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -109,6 +114,7 @@ class TenantMiddleware:
                             '/sw.js', '/manifest.json',
                             '/pending-approval/',
                             '/accounts/logout/',
+                            EXIT_IMPERSONATION_PATH,
                             '/static/',
                             '/media/',
                             '/verify/',
@@ -121,6 +127,7 @@ class TenantMiddleware:
                             '/subscription/',
                             '/support/',
                             '/accounts/logout/',
+                            EXIT_IMPERSONATION_PATH,
                             '/static/',
                             '/media/',
                             '/verify/',
@@ -303,6 +310,7 @@ class TermsMiddleware:
 
     _EXEMPT = (
         '/accounts/logout/',
+        EXIT_IMPERSONATION_PATH,
         '/accounts/login/',
         '/accounts/api/login/',
         '/terms/',

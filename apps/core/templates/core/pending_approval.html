@@ -15,6 +15,12 @@
     </p>
 
     <div class="d-grid gap-2">
+        {% if impersonating %}
+        <a href="{% url 'accounts:exit_impersonation' %}" class="btn btn-warning">
+            <i class="fas fa-user-secret me-2"></i>
+            العودة إلى حساب المشرف
+        </a>
+        {% endif %}
         <a href="{% url 'accounts:logout' %}" class="btn btn-outline-secondary">
             <i class="fas fa-sign-out-alt me-2"></i>
             تسجيل الخروج
