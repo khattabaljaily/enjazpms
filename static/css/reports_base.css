@@ -439,6 +439,37 @@
 [data-theme="dark"] .rpt-rank--3     { background:rgba(234,88,12,.15);  color:#fdba74; }
 
 /* ── Responsive ──────────────────────────────────────────────── */
+/* ── تقييم المخزون: سعر الصرف، والمعادل بالعملة الصعبة تحت كل مبلغ ── */
+.rpt-hc { display: block; font-size: .85em; font-weight: 600; color: var(--text-secondary); letter-spacing: 0; white-space: nowrap; }
+td .rpt-hc { text-align: right; }
+td.text-end .rpt-hc { text-align: left; }
+.rpt-kpi-card .rpt-hc { font-size: .95rem; margin-bottom: .35rem; }
+.rpt-rate-note {
+    display: flex; gap: .75rem; align-items: flex-start; margin-bottom: 1.25rem; padding: .85rem 1.1rem;
+    border: 1px solid rgba(16, 185, 129, .4); border-radius: 14px; background: rgba(16, 185, 129, .1);
+    color: var(--text-primary); font-size: .88rem; line-height: 1.7;
+}
+.rpt-rate-note > i { margin-top: .4rem; color: #10b981; }
+.rpt-rate-note strong { display: block; }
+.rpt-rate-note a { color: inherit; font-weight: 700; text-decoration: underline; }
+.rpt-rate-note--old { border-color: rgba(245, 158, 11, .5); background: rgba(245, 158, 11, .12); }
+.rpt-rate-note--old > i { color: #f59e0b; }
+.rpt-val-note { margin: -.5rem 0 1.25rem; font-size: .82rem; line-height: 1.7; color: var(--text-secondary); }
+.rpt-val-note--warn { color: var(--text-primary); font-weight: 600; }
+.rpt-val-note--warn i { color: #f59e0b; }
+.rpt-val-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+.rpt-val-totals span { color: var(--text-secondary); }
+.rpt-val-totals > div > span { display: block; font-size: .85rem; }
+.rpt-val-totals strong { font-size: 1.25rem; }
+.rpt-rate-eq { white-space: nowrap; }
+@media print {
+    .rpt-kpi-grid.rpt-kpi-grid--3 { grid-template-columns: repeat(3, 1fr) !important; }
+    .rpt-rate-note, .rpt-val-totals { break-inside: avoid; }
+}
+@media screen and (max-width: 576px) {
+    .m-stack td.text-end .rpt-hc { text-align: right; }
+}
+
 /* !important هنا لأن بعض التقارير تكتب عدد أعمدة الكمبيوتر داخل الصفحة (style) فيلغي تنسيق الشاشات الأصغر */
 @media (max-width: 992px) {
     .rpt-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) !important; grid-auto-flow: row !important; }

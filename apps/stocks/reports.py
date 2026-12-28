@@ -384,78 +384,99 @@ class StocksReportGenerator(BranchLabelMixin):
             'data': data,
         }
 
-    def get_valuation_report(self):
-        """تقرير تقييم المخزون — قيمة كل صنف بسعر التكلفة، مجمّعة حسب الفئة"""
-        from apps.items.models import Category
+    def _hard_currency_context(self):
+        """سعر الصرف لعرض المبالغ بالعملة الصعبة — None لمن لا يعمل بوضع العملة الصعبة أو لم يسجّل سعراً."""
+        tenant = self.tenant
+        rate = Decimal(str(tenant.exchange_rate or 0))
+        if not tenant.hard_currency_mode or rate <= 0:
+            return None
+        from apps.core.utils import currency_symbol
+        updated_at = tenant.exchange_rate_updated_at
+        updated_on = tz.localdate(updated_at) if updated_at else None
+        today = tz.localdate()
+        return {
+            'rate': rate,
+            'rate_display': format_number(rate, 2),
+            'symbol': currency_symbol(tenant.hard_currency or 'USD'),
+            'local_symbol': currency_symbol(tenant.currency or 'SDG'),
+            'updated_on': updated_on,
+            'is_today': bool(updated_on and updated_on >= today),
+            'days_old': (today - updated_on).days if updated_on else None,
+        }
 
+    def get_valuation_report(self):
+        """
+        تقرير تقييم المخزون — قيمة كل صنف بسعر التكلفة وبسعر البيع والربح المتوقع، مجمّعة حسب الفئة.
+
+        في وضع العملة الصعبة فقط يُضاف لكل مبلغ معادله (المفتاح نفسه مع _hc) مقسوماً على سعر الصرف
+        المسجل، وهو السعر نفسه المعروض في الصفحة، فتتطابق الأرقام معه دائماً.
+        """
         quantities = self._scoped(StockQuantity.objects.filter(
             tenant=self.tenant,
             quantity__gt=0,
         ), 'stock__branch').select_related('item', 'item__category', 'stock').prefetch_related('item__item_units')
 
-        category_data = {}
-        grand_total_qty = Decimal('0')
-        grand_total_value = Decimal('0')
-        item_agg = {}
+        hc = self._hard_currency_context()
+        zero = Decimal('0')
+        money_keys = ('total_value', 'total_sale', 'total_profit')
 
+        def display(raw):
+            """نص كل مبلغ، ومعه معادله بالعملة الصعبة لمن يعمل بها."""
+            out = {key: format_number(value, 2) for key, value in raw.items()}
+            if hc:
+                out.update({f'{key}_hc': format_number(value / hc['rate'], 2) for key, value in raw.items()})
+            return out
+
+        item_agg = {}
         for sq in quantities:
-            iid = sq.item_id
-            if iid not in item_agg:
-                item_agg[iid] = {
-                    'item_name': sq.item.name,
-                    'item_unit': sq.item.base_unit_name,
-                    'category_name': sq.item.category.name if sq.item.category else 'غير مصنف',
-                    'category_id': sq.item.category_id,
-                    'cost_price': float(sq.item.cost_price or 0),
-                    'total_qty': Decimal('0'),
-                }
-            item_agg[iid]['total_qty'] += sq.quantity or Decimal('0')
+            entry = item_agg.setdefault(sq.item_id, {'item': sq.item, 'qty': zero})
+            entry['qty'] += sq.quantity or zero
 
         rows = []
-        for iid, v in item_agg.items():
-            value = float(v['total_qty']) * v['cost_price']
-            grand_total_qty += v['total_qty']
-            grand_total_value += Decimal(str(value))
+        grand_total_qty = zero
+        no_cost_count = no_sale_count = 0
+        for entry in item_agg.values():
+            item, qty = entry['item'], entry['qty']
+            cost, sale = item.cost_price or zero, item.selling_price or zero
+            no_cost_count += not cost
+            no_sale_count += not sale
+            grand_total_qty += qty
+            raw = {'total_value': qty * cost, 'total_sale': qty * sale, 'total_profit': qty * (sale - cost)}
             rows.append({
-                'item_name': v['item_name'],
-                'item_unit': v['item_unit'],
-                'category_name': v['category_name'],
-                'category_id': v['category_id'],
-                'cost_price': format_number(v['cost_price'], 2),
-                'total_qty': format_number(float(v['total_qty']), 2),
-                'total_value': format_number(value, 2),
-                'total_value_raw': value,
+                'item_name': item.name,
+                'item_unit': item.base_unit_name,
+                'category_name': item.category.name if item.category else 'غير مصنف',
+                'category_id': item.category_id,
+                'total_qty': format_number(qty, 2),
+                'raw': raw,
+                **display({'cost_price': cost, 'selling_price': sale, **raw}),
             })
 
-        rows.sort(key=lambda x: (x['category_name'], -x['total_value_raw']))
+        rows.sort(key=lambda x: (x['category_name'], -x['raw']['total_value']))
 
         by_category = {}
         for row in rows:
-            cat = row['category_name']
-            if cat not in by_category:
-                by_category[cat] = {'items': [], 'subtotal': 0.0}
-            by_category[cat]['items'].append(row)
-            by_category[cat]['subtotal'] += row['total_value_raw']
+            cat = by_category.setdefault(row['category_name'], {'items': [], 'raw': dict.fromkeys(money_keys, zero)})
+            cat['items'].append(row)
+            for key in money_keys:
+                cat['raw'][key] += row['raw'][key]
 
-        category_list = [
-            {
-                'name': cat,
-                'items': v['items'],
-                'subtotal': format_number(v['subtotal'], 2),
-                'subtotal_raw': v['subtotal'],
-            }
-            for cat, v in sorted(by_category.items(), key=lambda x: -x[1]['subtotal'])
-        ]
+        grand = {key: sum((cat['raw'][key] for cat in by_category.values()), zero) for key in money_keys}
 
         return {
+            'hc': hc,
             'summary': {
                 'item_count': format_number(len(item_agg), 0),
-                'total_qty': format_number(float(grand_total_qty), 2),
-                'grand_total': format_number(float(grand_total_value), 2),
+                'total_qty': format_number(grand_total_qty, 2),
                 'category_count': format_number(len(by_category), 0),
+                'no_cost_count': no_cost_count,
+                'no_sale_count': no_sale_count,
+                **display(grand),
             },
-            'categories': category_list,
-            'all_rows': rows,
+            'categories': [
+                {'name': name, 'items': cat['items'], **display(cat['raw'])}
+                for name, cat in sorted(by_category.items(), key=lambda x: -x[1]['raw']['total_value'])
+            ],
         }
 
     def get_non_moving_report(self):

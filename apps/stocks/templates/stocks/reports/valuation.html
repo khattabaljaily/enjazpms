@@ -17,7 +17,7 @@
                 <div class="rpt-hero-icon"><i class="fas fa-coins"></i></div>
                 <div>
                     <h1 class="rpt-hero-title">تقييم المخزون</h1>
-                    <p class="rpt-hero-desc">قيمة المخزون الحالي بسعر التكلفة</p>
+                    <p class="rpt-hero-desc">قيمة المخزون الحالي بسعر التكلفة وبسعر البيع</p>
                 </div>
             </div>
             <div class="rpt-hero-actions">
@@ -43,14 +43,54 @@
     </div>
     {% endif %}
 
+    {% if report.hc %}
+    <div class="rpt-rate-note{% if not report.hc.is_today %} rpt-rate-note--old{% endif %}">
+        <i class="fas fa-{% if report.hc.is_today %}money-bill-transfer{% else %}triangle-exclamation{% endif %}"></i>
+        <div>
+            {% if report.hc.is_today %}
+            <strong>قيمة البضاعة محسوبة بسعر الصرف اليوم: <span class="rpt-rate-eq"><bdi>1 {{ report.hc.symbol }}</bdi> = <bdi>{{ report.hc.rate_display }} {{ report.hc.local_symbol }}</bdi></span></strong>
+            <span>إذا تغيّر سعر الصرف تتغير هذه المبالغ.</span>
+            {% else %}
+            <strong>قيمة البضاعة محسوبة بآخر سعر صرف مسجل: <span class="rpt-rate-eq"><bdi>1 {{ report.hc.symbol }}</bdi> = <bdi>{{ report.hc.rate_display }} {{ report.hc.local_symbol }}</bdi></span></strong>
+            <span>{% if report.hc.updated_on %}السعر من يوم {{ report.hc.updated_on|date:"j F Y" }} ({% if report.hc.days_old == 1 %}أمس{% else %}قبل {{ report.hc.days_old }} يوم{% endif %}) ولم يُحدَّث اليوم.{% else %}لا يوجد تاريخ لآخر تحديث للسعر.{% endif %}
+            <span class="no-print">{% if can_update_rate %}<a href="{% url 'core:exchange_rate_page' %}">حدّث سعر الصرف</a> لترى القيمة بسعر اليوم.{% else %}اطلب من مدير النشاط تحديثه لترى القيمة بسعر اليوم.{% endif %}</span></span>
+            {% endif %}
+        </div>
+    </div>
+    {% elif request.tenant.hard_currency_mode %}
+    <div class="rpt-rate-note rpt-rate-note--old">
+        <i class="fas fa-triangle-exclamation"></i>
+        <div><strong>لم يُسجَّل سعر الصرف بعد، فلا تظهر القيمة بالعملة الصعبة.</strong>
+        {% if can_update_rate %}<span><a href="{% url 'core:exchange_rate_page' %}">سجّل سعر الصرف</a></span>{% endif %}</div>
+    </div>
+    {% endif %}
+
     <!-- KPIs -->
-    <div class="rpt-kpi-grid" style="grid-template-columns:repeat(4,1fr);">
+    <div class="rpt-kpi-grid rpt-kpi-grid--3" style="grid-template-columns:repeat(3,1fr);">
+        <div class="rpt-kpi-card rpt-kpi--green">
+            <div class="rpt-kpi-icon"><i class="fas fa-coins"></i></div>
+            <div class="rpt-kpi-value">{{ report.summary.total_value }}</div>
+            {% if report.hc %}<span class="rpt-hc" dir="ltr">{{ report.hc.symbol }} {{ report.summary.total_value_hc }}</span>{% endif %}
+            <div class="rpt-kpi-label">القيمة بسعر التكلفة</div>
+        </div>
         <div class="rpt-kpi-card rpt-kpi--blue">
+            <div class="rpt-kpi-icon"><i class="fas fa-tags"></i></div>
+            <div class="rpt-kpi-value">{{ report.summary.total_sale }}</div>
+            {% if report.hc %}<span class="rpt-hc" dir="ltr">{{ report.hc.symbol }} {{ report.summary.total_sale_hc }}</span>{% endif %}
+            <div class="rpt-kpi-label">القيمة بسعر البيع</div>
+        </div>
+        <div class="rpt-kpi-card rpt-kpi--amber">
+            <div class="rpt-kpi-icon"><i class="fas fa-arrow-trend-up"></i></div>
+            <div class="rpt-kpi-value">{{ report.summary.total_profit }}</div>
+            {% if report.hc %}<span class="rpt-hc" dir="ltr">{{ report.hc.symbol }} {{ report.summary.total_profit_hc }}</span>{% endif %}
+            <div class="rpt-kpi-label">الربح المتوقع</div>
+        </div>
+        <div class="rpt-kpi-card rpt-kpi--purple">
             <div class="rpt-kpi-icon"><i class="fas fa-boxes-stacked"></i></div>
             <div class="rpt-kpi-value">{{ report.summary.item_count }}</div>
             <div class="rpt-kpi-label">عدد الأصناف</div>
         </div>
-        <div class="rpt-kpi-card rpt-kpi--indigo">
+        <div class="rpt-kpi-card rpt-kpi--orange">
             <div class="rpt-kpi-icon"><i class="fas fa-layer-group"></i></div>
             <div class="rpt-kpi-value">{{ report.summary.category_count }}</div>
             <div class="rpt-kpi-label">الفئات</div>
@@ -60,18 +100,18 @@
             <div class="rpt-kpi-value">{{ report.summary.total_qty }}</div>
             <div class="rpt-kpi-label">إجمالي الكميات</div>
         </div>
-        <div class="rpt-kpi-card rpt-kpi--green">
-            <div class="rpt-kpi-icon"><i class="fas fa-coins"></i></div>
-            <div class="rpt-kpi-value">{{ report.summary.grand_total }}</div>
-            <div class="rpt-kpi-label">إجمالي قيمة المخزون</div>
-        </div>
     </div>
+
+    <p class="rpt-val-note"><i class="fas fa-circle-info"></i> الربح المتوقع هو الفرق بين القيمتين لو بيعت كل البضاعة الموجودة بأسعارها المسجلة الآن، قبل الخصومات والمصروفات والضريبة.</p>
+    {% if report.summary.no_sale_count or report.summary.no_cost_count %}
+    <p class="rpt-val-note rpt-val-note--warn"><i class="fas fa-triangle-exclamation"></i> الأرقام غير مكتملة:{% if report.summary.no_sale_count %} أصناف بلا سعر بيع: {{ report.summary.no_sale_count }}.{% endif %}{% if report.summary.no_cost_count %} أصناف بلا سعر تكلفة: {{ report.summary.no_cost_count }}.{% endif %} السعر غير المسجل يُحسب صفراً.</p>
+    {% endif %}
 
     {% for cat in report.categories %}
     <div class="rpt-panel mb-3">
         <div class="rpt-panel-header rpt-panel-header--stocks" style="display:flex;align-items:center;justify-content:space-between;padding:.75rem 1.25rem;">
             <h3 class="rpt-panel-title mb-0"><i class="fas fa-tag me-2"></i>{{ cat.name }}</h3>
-            <span class="fw-bold" style="color:#00d2ff;font-size:1rem;">{{ cat.subtotal }}</span>
+            <span class="fw-bold rpt-bal"><small class="text-muted">التكلفة</small> <bdi>{{ cat.total_value }}</bdi></span>
         </div>
         <div class="rpt-panel-body p-0">
             <div class="table-responsive">
@@ -83,7 +123,10 @@
                             <th>الوحدة</th>
                             <th class="text-end">الكمية</th>
                             <th class="text-end">سعر التكلفة</th>
-                            <th class="text-end">القيمة الإجمالية</th>
+                            <th class="text-end">القيمة بالتكلفة</th>
+                            <th class="text-end">سعر البيع</th>
+                            <th class="text-end">القيمة بالبيع</th>
+                            <th class="text-end">الربح المتوقع</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -92,15 +135,21 @@
                             <td class="fw-bold">{{ row.item_name }}</td>
                             <td class="text-muted">{{ row.item_unit }}</td>
                             <td class="text-end">{{ row.total_qty }}</td>
-                            <td class="text-end text-muted">{{ row.cost_price }}</td>
-                            <td class="text-end fw-bold" style="color:#00d2ff">{{ row.total_value }}</td>
+                            <td class="text-end text-muted"><bdi>{{ row.cost_price }}</bdi>{% if report.hc %}<span class="rpt-hc" dir="ltr">{{ report.hc.symbol }} {{ row.cost_price_hc }}</span>{% endif %}</td>
+                            <td class="text-end fw-bold rpt-bal"><bdi>{{ row.total_value }}</bdi>{% if report.hc %}<span class="rpt-hc" dir="ltr">{{ report.hc.symbol }} {{ row.total_value_hc }}</span>{% endif %}</td>
+                            <td class="text-end text-muted"><bdi>{{ row.selling_price }}</bdi>{% if report.hc %}<span class="rpt-hc" dir="ltr">{{ report.hc.symbol }} {{ row.selling_price_hc }}</span>{% endif %}</td>
+                            <td class="text-end fw-bold rpt-bal"><bdi>{{ row.total_sale }}</bdi>{% if report.hc %}<span class="rpt-hc" dir="ltr">{{ report.hc.symbol }} {{ row.total_sale_hc }}</span>{% endif %}</td>
+                            <td class="text-end fw-bold"><bdi>{{ row.total_profit }}</bdi>{% if report.hc %}<span class="rpt-hc" dir="ltr">{{ report.hc.symbol }} {{ row.total_profit_hc }}</span>{% endif %}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
                     <tfoot>
                         <tr style="background:var(--bg-secondary);">
                             <td colspan="4" class="fw-bold text-muted" style="font-size:.85rem;">إجمالي فئة {{ cat.name }}</td>
-                            <td class="text-end fw-bold" style="color:#00d2ff">{{ cat.subtotal }}</td>
+                            <td class="text-end fw-bold rpt-bal"><bdi>{{ cat.total_value }}</bdi>{% if report.hc %}<span class="rpt-hc" dir="ltr">{{ report.hc.symbol }} {{ cat.total_value_hc }}</span>{% endif %}</td>
+                            <td></td>
+                            <td class="text-end fw-bold rpt-bal"><bdi>{{ cat.total_sale }}</bdi>{% if report.hc %}<span class="rpt-hc" dir="ltr">{{ report.hc.symbol }} {{ cat.total_sale_hc }}</span>{% endif %}</td>
+                            <td class="text-end fw-bold rpt-bal"><bdi>{{ cat.total_profit }}</bdi>{% if report.hc %}<span class="rpt-hc" dir="ltr">{{ report.hc.symbol }} {{ cat.total_profit_hc }}</span>{% endif %}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -118,9 +167,11 @@
     {% if report.categories %}
     <div class="rpt-panel" style="border-top:2px solid var(--border-color);">
         <div class="rpt-panel-body" style="padding:1rem 1.25rem;">
-            <div class="d-flex justify-content-between align-items-center">
-                <span class="fw-bold fs-5">إجمالي قيمة المخزون الكلي</span>
-                <span class="fw-bold fs-4" style="color:#00d2ff">{{ report.summary.grand_total }}</span>
+            <h3 class="fw-bold fs-5 mb-3">إجمالي المخزون الكلي</h3>
+            <div class="rpt-val-totals">
+                <div><span>بسعر التكلفة</span><strong class="rpt-bal"><bdi>{{ report.summary.total_value }}</bdi>{% if report.hc %}<span class="rpt-hc" dir="ltr">{{ report.hc.symbol }} {{ report.summary.total_value_hc }}</span>{% endif %}</strong></div>
+                <div><span>بسعر البيع</span><strong class="rpt-bal"><bdi>{{ report.summary.total_sale }}</bdi>{% if report.hc %}<span class="rpt-hc" dir="ltr">{{ report.hc.symbol }} {{ report.summary.total_sale_hc }}</span>{% endif %}</strong></div>
+                <div><span>الربح المتوقع</span><strong class="rpt-bal"><bdi>{{ report.summary.total_profit }}</bdi>{% if report.hc %}<span class="rpt-hc" dir="ltr">{{ report.hc.symbol }} {{ report.summary.total_profit_hc }}</span>{% endif %}</strong></div>
             </div>
         </div>
     </div>

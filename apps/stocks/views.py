@@ -1221,6 +1221,7 @@ def stocks_valuation_report(request):
         'is_central_admin': is_central_admin,
         'branches_for_filter': branches_for_filter,
         'selected_branch': branch,
+        'can_update_rate': not request.user.branch_id and request.user.has_perm_key('change_tenant_settings'),
     })
 
 
@@ -1239,13 +1240,29 @@ def stocks_valuation_report_export(request):
     response['Content-Disposition'] = 'attachment; filename="inventory_valuation.csv"'
     response.write('﻿')
     writer = safe_csv_writer(response)
-    writer.writerow(['المنتج', 'الوحدة', 'الفئة', 'الكمية', 'سعر التكلفة', 'القيمة الإجمالية'])
+    hc = report['hc']
+    money_keys = ('cost_price', 'total_value', 'selling_price', 'total_sale', 'total_profit')
+    titles = ('سعر التكلفة', 'القيمة بالتكلفة', 'سعر البيع', 'القيمة بالبيع', 'الربح المتوقع')
+
+    def amounts(source):
+        """المبالغ بالعملة المحلية، ثم أعمدة العملة الصعبة لمن يعمل بها فقط."""
+        out = [source.get(key, '') for key in money_keys]
+        return out + [source.get(f'{key}_hc', '') for key in money_keys] if hc else out
+
+    header = ['المنتج', 'الوحدة', 'الفئة', 'الكمية', *titles]
+    if hc:
+        header += [f'{title} ({tenant.hard_currency or "USD"})' for title in titles]
+    writer.writerow(header)
     for cat in report['categories']:
         for row in cat['items']:
-            writer.writerow([row['item_name'], row['item_unit'], row['category_name'], row['total_qty'], row['cost_price'], row['total_value']])
-        writer.writerow(['', '', f'إجمالي {cat["name"]}', '', '', cat['subtotal']])
+            writer.writerow([row['item_name'], row['item_unit'], row['category_name'], row['total_qty'], *amounts(row)])
+        writer.writerow(['', '', f'إجمالي {cat["name"]}', '', *amounts(cat)])
         writer.writerow([])
-    writer.writerow(['', '', 'الإجمالي الكلي', '', '', report['summary']['grand_total']])
+    writer.writerow(['', '', 'الإجمالي الكلي', '', *amounts(report['summary'])])
+    if hc:
+        writer.writerow([])
+        writer.writerow(['سعر الصرف المستخدم', hc['rate_display'],
+                         'تاريخ تحديث السعر', hc['updated_on'].isoformat() if hc['updated_on'] else 'غير معروف'])
     return response
 
 
