@@ -46,7 +46,7 @@
 
 /* ─── Main grid ─── */
 .rd-grid { display: grid; grid-template-columns: 1fr 360px; gap: 1.25rem; padding: 1.25rem 1.5rem; }
-@media (max-width:1024px) { .rd-grid { grid-template-columns: 1fr; } }
+@media (max-width:1024px) { .rd-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ─── Panel base ─── */
 .rd-panel {

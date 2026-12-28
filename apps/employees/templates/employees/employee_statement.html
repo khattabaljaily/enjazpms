@@ -105,7 +105,9 @@
 /* ── Mobile ────────────────────────────────────────────── */
 @media (max-width: 768px) {
   .emp-hero-card { padding: 1.25rem; gap: 1rem; }
-  .emp-stats-row { grid-template-columns: repeat(2, 1fr); }
+  .emp-stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .emp-stat { flex-direction: column; align-items: flex-start; gap: .5rem; padding: .85rem; }
+  .emp-stat-value { font-size: 1.05rem; }
   .emp-hero-salary { display: none; }
   .emp-section .cx-table-wrap { overflow-x: auto; }
 }
@@ -175,7 +177,7 @@
       </div>
     </div>
     <div class="emp-section-body">
-      <div class="table-responsive">
+      <div class="cx-table-wrap--stack table-responsive">
         <table class="cx-table">
           <thead>
             <tr>
@@ -226,7 +228,7 @@
       </div>
     </div>
     <div class="emp-section-body">
-      <div class="table-responsive">
+      <div class="cx-table-wrap--stack table-responsive">
         <table class="cx-table">
           <thead>
             <tr>
@@ -271,7 +273,7 @@
       </div>
     </div>
     <div class="emp-section-body">
-      <div class="table-responsive">
+      <div class="cx-table-wrap--stack table-responsive">
         <table class="cx-table">
           <thead>
             <tr>

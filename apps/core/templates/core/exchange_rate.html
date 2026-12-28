@@ -152,11 +152,12 @@
 .er-empty { text-align: center; padding: 2.5rem 1rem; color: var(--text-secondary); font-size: .85rem; }
 
 @media (max-width: 768px) {
-    .er-bottom-grid { grid-template-columns: 1fr; }
+    .er-bottom-grid { grid-template-columns: minmax(0, 1fr); }
     .er-hero { padding: 1.1rem; border-radius: 14px; }
     .er-hero-rate { font-size: 1.5rem; }
     .er-card { padding: 1rem; border-radius: 14px; }
     .er-form-row { flex-direction: column; }
+    .er-field { width: 100%; }
     .er-btn { width: 100%; text-align: center; }
 }
 </style>

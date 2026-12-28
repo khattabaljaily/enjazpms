@@ -2422,3 +2422,45 @@ main .content { padding-bottom: 96px; }
         font-size: 12px !important;
     }
 }
+
+/* ── تقارير الجوال: جدول أعرض من الشاشة يصبح بطاقات (الصنف m-stack يضعه static/js/stack_tables.js) ── */
+@media screen and (max-width: 576px) {
+    table.m-stack { min-width: 0 !important; width: 100% !important; }
+    table.m-stack, table.m-stack.m-stack > tbody, table.m-stack.m-stack > tfoot { display: block; }
+    table.m-stack.m-stack > thead { display: none; }
+    table.m-stack.m-stack > tbody > tr, table.m-stack.m-stack > tfoot > tr {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem .75rem;
+        position: relative; padding: .8rem .9rem; border-bottom: 1px solid var(--border-color);
+    }
+    table.m-stack.m-stack > tbody > tr > td, table.m-stack.m-stack > tfoot > tr > td {
+        display: block; width: auto !important; max-width: none !important; min-width: 0;
+        padding: 0 !important; border: 0 !important; text-align: start !important;
+        background: transparent !important; box-shadow: none !important;
+        font-size: 14px !important; font-weight: 700; white-space: normal !important; overflow-wrap: anywhere;
+    }
+    table.m-stack.m-stack > tbody > tr > td[data-label]::before, table.m-stack.m-stack > tfoot > tr > td[data-label]::before {
+        content: attr(data-label); display: block; margin-bottom: .1rem;
+        font-size: 12px; font-weight: 500; color: var(--text-secondary);
+    }
+    table.m-stack.m-stack > tbody > tr > td.m-title, table.m-stack.m-stack > tfoot > tr > td.m-title { grid-column: 1 / -1; font-weight: 800; }
+    table.m-stack.m-stack > tbody > tr > td.m-num { position: absolute; inset-inline-end: .9rem; top: .8rem; font-size: 12px !important; color: var(--text-secondary); }
+    table.m-stack.m-stack > tbody > tr > td.m-num + td.m-title { padding-inline-end: 2rem !important; }
+    table.m-stack.m-stack > tbody > tr > td.m-empty, table.m-stack.m-stack > tfoot > tr > td.m-empty { display: none; }
+}
+
+/* الجدول المكدّس داخل صفحات تحمّل stocks.css أو sales.css: قواعدها تخص قوائم أخرى حسب ترتيب العمود، فتخفي العناوين وتزيح الخلايا */
+@media (max-width: 768px) {
+    .cx-table-wrap--stack.cx-table-wrap--stack.cx-table-wrap--stack tbody tr { display: block !important; overflow: visible !important; }
+    .cx-table-wrap--stack.cx-table-wrap--stack.cx-table-wrap--stack tbody td { margin: 0 !important; padding: .4rem 0 !important; border-radius: 0 !important; background: transparent !important; white-space: normal !important; overflow-wrap: anywhere; }
+    .cx-table-wrap--stack.cx-table-wrap--stack.cx-table-wrap--stack tbody td[data-label]::before {
+        display: block; content: attr(data-label); position: static; margin: 0;
+        font-size: 12px; font-weight: 600; color: var(--text-secondary); letter-spacing: 0;
+    }
+}
+
+/* أزرار التصفية التي لا تسعها الشاشة تُسحب جانبياً بدل أن يُقص آخرها */
+@media (max-width: 576px) {
+    .cx-toolbar-end { min-width: 0; max-width: 100%; }
+    .cx-filter-tabs { min-width: 0; max-width: 100%; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+    .cx-filter-tab { flex: 1 0 auto; white-space: nowrap; }
+}
