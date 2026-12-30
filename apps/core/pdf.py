@@ -40,20 +40,23 @@ class PdfError(Exception):
     """تعذر توليد الملف. الرسالة صالحة للعرض للمستخدم."""
 
 
-def browser_path():
+def browser_paths():
+    """المتصفحات الصالحة على الجهاز بترتيب التفضيل."""
     configured = getattr(settings, 'PDF_BROWSER_PATH', '')
     if configured:
-        return configured if os.path.exists(configured) else None
-    for name in ('google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser', 'microsoft-edge', 'msedge'):
-        found = shutil.which(name, path=SYSTEM_PATH)
-        if found:
-            return found
-    for root in ('PROGRAMFILES(X86)', 'PROGRAMFILES', 'LOCALAPPDATA'):   # نسخة ويندوز
-        for tail in (r'Microsoft\Edge\Application\msedge.exe', r'Google\Chrome\Application\chrome.exe'):
+        return [configured] if os.path.exists(configured) else []
+    found = [shutil.which(name, path=SYSTEM_PATH) for name in (
+        'google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser', 'microsoft-edge', 'msedge')]
+    for tail in (r'Microsoft\Edge\Application\msedge.exe', r'Google\Chrome\Application\chrome.exe'):   # نسخة ويندوز
+        for root in ('PROGRAMFILES(X86)', 'PROGRAMFILES', 'LOCALAPPDATA'):
             candidate = os.path.join(os.environ.get(root, ''), tail)
             if os.environ.get(root) and os.path.exists(candidate):
-                return candidate
-    return None
+                found.append(candidate)
+    return list(dict.fromkeys(filter(None, found)))
+
+
+def browser_path():
+    return next(iter(browser_paths()), None)
 
 
 # ── تضمين الملفات ─────────────────────────────────────────────────────────
@@ -207,31 +210,70 @@ def _kill_tree(process):
         logger.error('PDF: browser did not stop after kill')
 
 
+_working = {}   # آخر طريقة نجحت على هذا الجهاز، تُجرَّب أولاً في المرة القادمة
+
+
+def _attempts():
+    """
+    طرق التشغيل بالترتيب: (المتصفح، خيارات إضافية). على لينكس طريقة واحدة.
+    على ويندوز يعمل النظام كخدمة بحساب SYSTEM، وفيه قد يخرج المتصفح دون ملف: إما لأنه يعيد تشغيل نفسه بحساب أقل
+    (do-not-de-elevate) أو لأن العزل لا يعمل داخل الخدمات (no-sandbox، بلاغ Chromium رقم 343750873).
+    التشغيل بلا عزل هو الخيار الثاني فقط، والصفحة أصلاً من قوالبنا بلا سكربتات ولا اتصال (self_contained).
+    """
+    if os.name != 'nt':
+        browser = browser_path()
+        return [(browser, ())] if browser else []
+    options = [(browser, ('--do-not-de-elevate',) + extra) for browser in browser_paths() for extra in ((), ('--no-sandbox',))]
+    return sorted(options, key=lambda option: option != _working.get('option'))
+
+
+def _wait_for_file(target, seconds):
+    """الملف المكتمل أو b''. على ويندوز قد يخرج المتصفح قبل اكتمال كتابة الملف."""
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            data = target.read_bytes()
+        except OSError:
+            data = b''
+        if data.startswith(b'%PDF') and b'%%EOF' in data[-1024:]:
+            return data
+        if time.monotonic() >= deadline:
+            return b''
+        time.sleep(0.1)
+
+
 def html_to_pdf(html):
     """يعيد محتوى ملف PDF. يرفع PdfError إن تعذر."""
-    browser = browser_path()
-    if not browser:
+    attempts = _attempts()
+    if not attempts:
         logger.error('PDF: no Chrome/Edge browser found on this machine')
         raise PdfError('حفظ الملف غير متاح حالياً، يمكن استخدام زر الطباعة')
-    with _Slot(), tempfile.TemporaryDirectory(prefix='enjaz-pdf-', ignore_cleanup_errors=True) as tmp:
-        source, target = Path(tmp, 'page.html'), Path(tmp, 'page.pdf')
-        source.write_text(self_contained(html), encoding='utf-8')
-        command = [
-            browser, '--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-            '--disable-extensions', '--disable-background-networking', '--disable-sync', '--disable-dev-shm-usage',
-            '--host-resolver-rules=MAP * ~NOTFOUND', f'--user-data-dir={Path(tmp, "profile")}',
-            '--no-pdf-header-footer', f'--print-to-pdf={target}', source.as_uri(),
-        ]
-        try:
-            code, errors = _run_browser(command, tmp)
-        except (subprocess.TimeoutExpired, OSError) as exc:
-            logger.error('PDF: browser failed: %s', type(exc).__name__)
-            raise PdfError('تعذر تجهيز الملف، يرجى المحاولة مرة أخرى') from exc
-        data = target.read_bytes() if target.exists() else b''
-        if not data.startswith(b'%PDF'):
-            logger.error('PDF: no output (exit %s): %s', code, errors[-500:].decode(errors='ignore'))
-            raise PdfError('تعذر تجهيز الملف، يرجى المحاولة مرة أخرى')
-        return data
+    page = self_contained(html)
+    with _Slot():
+        for browser, extra in attempts:
+            with tempfile.TemporaryDirectory(prefix='enjaz-pdf-', ignore_cleanup_errors=True) as tmp:
+                source, target = Path(tmp, 'page.html'), Path(tmp, 'page.pdf')
+                source.write_text(page, encoding='utf-8')
+                command = [
+                    browser, '--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+                    '--disable-extensions', '--disable-background-networking', '--disable-sync', '--disable-dev-shm-usage',
+                    '--host-resolver-rules=MAP * ~NOTFOUND', f'--user-data-dir={Path(tmp, "profile")}', *extra,
+                    '--no-pdf-header-footer', f'--print-to-pdf={target}', source.as_uri(),
+                ]
+                name = ' '.join((os.path.basename(browser),) + extra)
+                try:
+                    code, errors = _run_browser(command, tmp)
+                except (subprocess.TimeoutExpired, OSError) as exc:
+                    logger.error('PDF: browser failed (%s): %s', name, type(exc).__name__)
+                    continue
+                data = _wait_for_file(target, 3 if os.name == 'nt' else 0)
+                if data:
+                    if os.name == 'nt' and _working.get('option') != (browser, extra):
+                        _working['option'] = (browser, extra)
+                        logger.warning('PDF: using %s', name)
+                    return data
+                logger.error('PDF: no output (%s, exit %s): %s', name, code, errors[-500:].decode(errors='ignore'))
+    raise PdfError('تعذر تجهيز الملف، يرجى المحاولة مرة أخرى')
 
 
 def safe_filename(name):

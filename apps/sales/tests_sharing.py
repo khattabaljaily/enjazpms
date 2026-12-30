@@ -49,6 +49,41 @@ class HungBrowserTests(SimpleTestCase):
             self.assertTrue(not state or state.startswith('Z'), state)
 
 
+class WindowsBrowserTests(SimpleTestCase):
+    """كخدمة ويندوز قد يخرج المتصفح دون ملف؛ تُجرَّب الطريقة التالية وتُحفظ الناجحة."""
+
+    def test_falls_back_and_remembers_the_working_way(self):
+        used = []
+
+        def run(command, tmp):
+            used.append((command[0], '--no-sandbox' in command))
+            if command[0] == 'chrome' or '--no-sandbox' not in command:
+                return 1002, b''
+            target = next(c.split('=', 1)[1] for c in command if c.startswith('--print-to-pdf='))
+            with open(target, 'wb') as fh:
+                fh.write(b'%PDF-1.4 ok %%EOF')
+            return 0, b''
+
+        real = [('edge', ('--do-not-de-elevate',)), ('edge', ('--do-not-de-elevate', '--no-sandbox'))]
+        with mock.patch.object(pdf, '_attempts', return_value=real), mock.patch.object(pdf, '_run_browser', run), \
+                self.assertLogs('apps.core.pdf', 'ERROR'):
+            self.assertTrue(pdf.html_to_pdf('<html><head></head></html>').startswith(b'%PDF'))
+        self.assertEqual(used, [('edge', False), ('edge', True)])
+
+    def test_order_on_windows(self):
+        with mock.patch.object(pdf.os, 'name', 'nt'), mock.patch.object(pdf, 'browser_paths', return_value=['edge', 'chrome']), \
+                mock.patch.dict(pdf._working, clear=True):
+            self.assertEqual([(b, '--no-sandbox' in e) for b, e in pdf._attempts()],
+                             [('edge', False), ('edge', True), ('chrome', False), ('chrome', True)])
+            pdf._working['option'] = pdf._attempts()[1]
+            self.assertEqual(pdf._attempts()[0], pdf._working['option'])
+
+    @unittest.skipIf(os.name == 'nt', 'لينكس')
+    def test_the_server_never_runs_without_the_sandbox(self):
+        with mock.patch.object(pdf, 'browser_paths', return_value=['chrome', 'edge']):
+            self.assertEqual(pdf._attempts(), [('chrome', ())])
+
+
 class PhoneTests(SimpleTestCase):
     def test_numbers(self):
         cases = [
