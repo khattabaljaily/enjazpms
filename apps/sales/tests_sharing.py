@@ -1,10 +1,14 @@
 """حفظ الفاتورة PDF ورابط العميل العام ورسالة واتساب."""
 import json
+import os
 import re
+import subprocess
+import sys
 import unittest
 from datetime import timedelta
 from unittest import mock
 
+from django.conf import settings as django_settings
 from django.core import signing
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
@@ -59,6 +63,14 @@ class SelfContainedTests(SimpleTestCase):
         self.assertIn('url("data:font/ttf;base64,', out)
         self.assertIn('data:image/svg+xml', out)         # أيقونات مضمّنة أصلاً لا تُمس
         self.assertNotIn('url("data:,")', out)
+
+    @unittest.skipUnless(pdf.browser_path(), 'لا يوجد متصفح على الجهاز')
+    def test_works_with_the_limited_path_of_the_service(self):
+        code = ("import django; from django.conf import settings; settings.configure(STATIC_URL='/static/', MEDIA_URL='/media/'); "
+                "from apps.core import pdf; print(pdf.html_to_pdf('<html><head></head><body>x</body></html>')[:4])")
+        done = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=60,
+                              cwd=django_settings.BASE_DIR, env={'PATH': os.path.dirname(sys.executable)})
+        self.assertIn('%PDF', done.stdout, done.stderr[-500:])
 
     def test_filename(self):
         self.assertEqual(pdf.safe_filename('فاتورة 1/2: "س"\r\n'), 'فاتورة 1-2- -س')

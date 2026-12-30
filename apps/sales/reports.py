@@ -377,19 +377,17 @@ class SalesReportGenerator(BranchLabelMixin):
         }
 
     def get_customer_balances(self):
-        """أرصدة العملاء — آخر رصيد تراكمي لكل عميل"""
+        """أرصدة العملاء: الرصيد الافتتاحي + مجموع قيود الدفتر، كما في صفحة العميل"""
         from apps.customers.models import Customer
-        from django.db.models import Max
-
         from django.db.models import OuterRef, Subquery
-        # آخر رصيد تراكمي لكل عميل باستعلام فرعي واحد (KT-32: كان استعلاماً لكل عميل)
-        last_balance = (CustomerLedger.objects.filter(tenant=self.tenant, customer=OuterRef('pk'))
-                        .order_by('-entry_date', '-id').values('running_balance')[:1])
+        # مجموع قيود كل عميل باستعلام فرعي واحد (KT-32: كان استعلاماً لكل عميل)
+        ledger_total = (CustomerLedger.objects.filter(tenant=self.tenant, customer=OuterRef('pk'))
+                        .order_by().values('customer').annotate(total=Sum('amount')).values('total'))
         customers = (Customer.objects.for_tenant(self.tenant).for_branch(self.branch, strict=True)
-                     .annotate(last_balance=Subquery(last_balance)).order_by('name'))
+                     .annotate(ledger_total=Subquery(ledger_total)).order_by('name'))
         data = []
         for c in customers:
-            balance = float(c.last_balance) if c.last_balance is not None else float(c.opening_balance)
+            balance = float((c.opening_balance or 0) + (c.ledger_total or 0))
             data.append({
                 'code': c.code,
                 'name': self._party(c),

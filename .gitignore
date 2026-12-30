@@ -75,3 +75,6 @@ logs/
 # Local reference files
 SYSTEM_BRIEF.md
 deploy
+
+# Tenant backups — never commit
+backups/

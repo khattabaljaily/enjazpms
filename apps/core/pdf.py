@@ -23,12 +23,16 @@ from django.http import HttpResponse
 
 logger = logging.getLogger(__name__)
 
-TIMEOUT = 25        # ثانية لكل ملف
-MAX_PARALLEL = 3    # أقصى عدد متصفحات تعمل معاً على الجهاز كله
-SLOT_WAIT = 12      # ثانية انتظار دور
+TIMEOUT = 20        # ثانية لكل ملف؛ مع انتظار الدور أقل من مهلة gunicorn (30)
+MAX_PARALLEL = 2    # أقصى عدد متصفحات تعمل معاً على الجهاز كله؛ أقل من عدد عمال gunicorn (3)
+SLOT_WAIT = 5       # ثانية انتظار دور
 
 CSP = ("default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; "
        "base-uri 'none'; form-action 'none'")
+
+
+# خدمة systemd تعمل بمسار فيه مجلد البيئة الافتراضية فقط، فلا يُعثر على المتصفح ولا على أدوات سكربت تشغيله
+SYSTEM_PATH = os.pathsep.join(filter(None, [os.environ.get('PATH'), '' if os.name == 'nt' else '/usr/local/bin:/usr/bin:/bin']))
 
 
 class PdfError(Exception):
@@ -40,7 +44,7 @@ def browser_path():
     if configured:
         return configured if os.path.exists(configured) else None
     for name in ('google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser', 'microsoft-edge', 'msedge'):
-        found = shutil.which(name)
+        found = shutil.which(name, path=SYSTEM_PATH)
         if found:
             return found
     for root in ('PROGRAMFILES(X86)', 'PROGRAMFILES', 'LOCALAPPDATA'):   # نسخة ويندوز
@@ -186,7 +190,7 @@ def html_to_pdf(html):
         ]
         try:
             done = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=TIMEOUT,
-                                  env={**os.environ, 'HOME': tmp})
+                                  env={**os.environ, 'HOME': tmp, 'PATH': SYSTEM_PATH})
         except (subprocess.TimeoutExpired, OSError) as exc:
             logger.error('PDF: browser failed: %s', type(exc).__name__)
             raise PdfError('تعذر تجهيز الملف، يرجى المحاولة مرة أخرى') from exc

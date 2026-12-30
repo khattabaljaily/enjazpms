@@ -334,7 +334,8 @@ class PurchasesReportGenerator(BranchLabelMixin):
                 tenant=self.tenant, supplier=supplier,
                 entry_date__lt=self.start_date,
             ).order_by('entry_date', 'id').last()
-            opening_balance = float(pre_entry.running_balance) if pre_entry else float(supplier.opening_balance or 0)
+            # الرصيد التراكمي في الدفتر لا يشمل الرصيد الافتتاحي للمورد
+            opening_balance = float(supplier.opening_balance or 0) + (float(pre_entry.running_balance) if pre_entry else 0)
 
         all_entries = list(SupplierLedger.objects.filter(
             tenant=self.tenant,
