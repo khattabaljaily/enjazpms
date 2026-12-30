@@ -4,6 +4,8 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
+import time
 import unittest
 from datetime import timedelta
 from unittest import mock
@@ -23,6 +25,28 @@ from apps.core.test_utils import TenantTestCase, make_customer
 from apps.sales import sharing
 from apps.sales.models import CustomerLedger, SaleInvoice, SaleQuote
 from apps.sales.reports import SalesReportGenerator
+
+
+class HungBrowserTests(SimpleTestCase):
+    @unittest.skipIf(os.name == 'nt', 'يستخدم سكربت شل')
+    def test_a_hung_browser_is_stopped_with_its_children(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            browser, child = os.path.join(tmp, 'browser'), os.path.join(tmp, 'child')
+            with open(browser, 'w') as fh:
+                fh.write(f'#!/bin/sh\nsleep 60 &\necho $! > {child}\nwait\n')
+            os.chmod(browser, 0o755)
+            started = time.monotonic()
+            with mock.patch.object(pdf, 'TIMEOUT', 1), mock.patch.object(pdf, 'browser_path', return_value=browser), \
+                    self.assertLogs('apps.core.pdf', 'ERROR'), self.assertRaises(pdf.PdfError):
+                pdf.html_to_pdf('<html><head></head><body></body></html>')
+            self.assertLess(time.monotonic() - started, 10)
+            pid = int(open(child).read())
+            for _ in range(50):
+                state = subprocess.run(['ps', '-o', 'stat=', '-p', str(pid)], capture_output=True, text=True).stdout.strip()
+                if not state or state.startswith('Z'):
+                    break
+                time.sleep(0.1)
+            self.assertTrue(not state or state.startswith('Z'), state)
 
 
 class PhoneTests(SimpleTestCase):

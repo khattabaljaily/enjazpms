@@ -10,6 +10,7 @@ import mimetypes
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -173,6 +174,39 @@ class _Slot:
             self.fh.close()
 
 
+def _run_browser(command, tmp):
+    """
+    يشغّل المتصفح ويعيد (كود الخروج، الأخطاء). المتصفح يفتح عمليات فرعية: عند انتهاء المهلة تُنهى كلها،
+    والأخطاء تُكتب في ملف لا في أنبوب، وإلا انتظر ويندوز إلى ما لا نهاية عملية فرعية ما زالت تمسك الأنبوب.
+    """
+    log = Path(tmp, 'browser.log')
+    with open(log, 'wb') as errors:
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=errors,
+                                   start_new_session=os.name != 'nt',
+                                   env={**os.environ, 'HOME': tmp, 'PATH': SYSTEM_PATH})
+        try:
+            process.wait(timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            _kill_tree(process)
+            raise
+    return process.returncode, log.read_bytes()
+
+
+def _kill_tree(process):
+    try:
+        if os.name == 'nt':
+            subprocess.run(['taskkill', '/F', '/T', '/PID', str(process.pid)], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+        else:
+            os.killpg(process.pid, signal.SIGKILL)
+    except (OSError, subprocess.TimeoutExpired):
+        process.kill()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        logger.error('PDF: browser did not stop after kill')
+
+
 def html_to_pdf(html):
     """يعيد محتوى ملف PDF. يرفع PdfError إن تعذر."""
     browser = browser_path()
@@ -189,14 +223,13 @@ def html_to_pdf(html):
             '--no-pdf-header-footer', f'--print-to-pdf={target}', source.as_uri(),
         ]
         try:
-            done = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=TIMEOUT,
-                                  env={**os.environ, 'HOME': tmp, 'PATH': SYSTEM_PATH})
+            code, errors = _run_browser(command, tmp)
         except (subprocess.TimeoutExpired, OSError) as exc:
             logger.error('PDF: browser failed: %s', type(exc).__name__)
             raise PdfError('تعذر تجهيز الملف، يرجى المحاولة مرة أخرى') from exc
         data = target.read_bytes() if target.exists() else b''
         if not data.startswith(b'%PDF'):
-            logger.error('PDF: no output (exit %s): %s', done.returncode, done.stderr[-500:].decode(errors='ignore'))
+            logger.error('PDF: no output (exit %s): %s', code, errors[-500:].decode(errors='ignore'))
             raise PdfError('تعذر تجهيز الملف، يرجى المحاولة مرة أخرى')
         return data
 
