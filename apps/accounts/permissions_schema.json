@@ -176,7 +176,7 @@
                 {"key": "change_quotes", "label": {"ar": "تعديل وإرسال وتحويل عرض السعر إلى فاتورة", "en": "Edit, send and convert quote to invoice"}},
                 {"key": "delete_quotes", "label": {"ar": "حذف عرض السعر", "en": "Delete quote"}},
                 {"key": "view_quotes", "label": {"ar": "عرض عروض الأسعار", "en": "View quotes"}},
-                {"key": "send_invoice_email", "label": {"ar": "إرسال فاتورة المبيعات بالبريد الإلكتروني", "en": "Send sales invoice by email"}},
+                {"key": "send_invoice_email", "label": {"ar": "إرسال الفواتير وعروض الأسعار وكشوف الحساب للعميل (بريد إلكتروني أو واتساب)", "en": "Send invoices, quotes and statements to customers (email or WhatsApp)"}},
                 {"key": "free_discount", "label": {"ar": "الخصم الحر: البيع بأي خصم دون التقيد بأدنى سعر بيع", "en": "Free discount: sell at any discount, ignoring the minimum selling price"}}
             ]
         },

@@ -14,6 +14,7 @@ from decimal import Decimal, InvalidOperation
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db.models import F, Q
@@ -334,6 +335,11 @@ def price_list(request, slug):
         .prefetch_related('item_units')
         .order_by('sudan_agent', 'name')
     )
+    # حفظ PDF بعد البحث: نفس مطابقة البحث في الصفحة (الاسم أو الشركة المصنعة)
+    search = request.GET.get('q', '').strip().lower()
+    if search:
+        products = [p for p in products
+                    if search in p.name.lower() or search in ((p.manufacturer or '').strip() or 'أخرى').lower()]
 
     from apps.items.models import Category, ItemBatch
     from django.db.models import Count
@@ -808,6 +814,23 @@ def _scoped_orders(request, tenant):
     if branch is not None:
         orders = orders.filter(branch=branch)
     return orders
+
+
+@login_required
+def qr_poster(request):
+    """ملصق رمز QR للمتجر (A4): يُطبع أو يُحفظ PDF. ?branch= لملصق متجر فرع بعينه."""
+    import segno
+    from apps.core.models import Branch
+    store = get_object_or_404(StoreSettings, tenant=request.tenant)
+    branch = getattr(request, 'branch', None)
+    if branch is None and request.GET.get('branch', '').isdigit():
+        branch = get_object_or_404(Branch, pk=request.GET['branch'], tenant=request.tenant)
+    url = request.build_absolute_uri(reverse('store:storefront', args=[store.slug]))
+    name = store.display_name or request.tenant.name
+    if branch:
+        url, name = f'{url}?branch={branch.pk}', f'{name} — {branch.name}'
+    qr = segno.make(url, error='m').svg_data_uri(scale=10, border=1)
+    return render(request, 'store/qr_poster.html', {'store_url': url, 'store_name': name, 'qr': qr})
 
 
 @login_required

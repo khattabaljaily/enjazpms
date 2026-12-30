@@ -1614,6 +1614,8 @@ def pending_approval(request):
 @require_permission('view_tenant_settings')
 def tenant_settings(request):
     """إعدادات النشاط التجاري"""
+    from apps.core import print_size
+    from apps.sales.sharing import message_templates
     tenant = getattr(request, 'tenant', None)
     backups = (
         TenantBackup.objects.filter(tenant=tenant).order_by('-created_at')[:10]
@@ -1627,6 +1629,9 @@ def tenant_settings(request):
         'default_country': DEFAULT_COUNTRY,
         'currency_choices': CURRENCY_CHOICES,
         'backups': backups,
+        'whatsapp_messages': message_templates(tenant) if tenant else {},
+        'print_size_choices': print_size.CHOICES,
+        'print_size': print_size.selected(getattr(tenant, 'settings', None) if tenant else None),
     })
 
 
@@ -1668,6 +1673,8 @@ def tenant_settings_update_api(request):
         publish_changes(request, 'system.settings_edit', tenant, biz_before, biz_labels, 'بيانات النشاط')
         return JsonResponse({'success': True, 'message': 'تم تحديث بيانات المتجر بنجاح'})
 
+    from apps.core import print_size
+    from apps.sales.sharing import update_message_templates
     settings_obj, _ = Settings.objects.get_or_create(tenant=tenant)
 
     def _as_bool(value):
@@ -1712,6 +1719,8 @@ def tenant_settings_update_api(request):
         settings_obj.branches_can_manage_items = _as_bool(
             data.get('branches_can_manage_items', settings_obj.branches_can_manage_items)
         )
+    update_message_templates(settings_obj, data)
+    print_size.update(settings_obj, data)
     settings_obj.save()
     publish_changes(request, 'system.settings_edit', settings_obj, sys_before, sys_labels, 'إعدادات النظام')
 

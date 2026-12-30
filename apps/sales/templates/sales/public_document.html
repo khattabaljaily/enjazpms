@@ -1,0 +1,41 @@
+{% load static doc_assets %}<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="{{ doc.heading }}">
+<meta property="og:site_name" content="{{ tenant.name }}">
+<meta property="og:description" content="للعرض والحفظ">
+<title>{{ doc.heading }} — {{ tenant.name }}</title>
+<link href="{% static 'vendor/bootstrap-5.3.0/bootstrap.rtl.min.css' %}" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/main.css' %}">
+<link rel="stylesheet" href="{% static doc.styles %}">
+<link rel="stylesheet" href="{% static 'css/components.css' %}">
+<link rel="stylesheet" href="{% static 'css/public_document.css' %}?v=1">
+{% print_size_style tenant %}
+</head>
+<body class="pub">
+<main class="pub-sheet">{% include doc.template %}</main>
+<div class="pub-bar">
+    <a class="pub-save" id="pubSave" href="{% url 'public_document_pdf' token %}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>
+        <span>حفظ PDF</span>
+    </a>
+</div>
+<script src="{% static 'js/stack_tables.js' %}"></script>
+<script>
+document.getElementById('pubSave').addEventListener('click', function () {
+    var label = this.querySelector('span'), link = this;
+    if (link.classList.contains('is-busy')) { return; }
+    link.classList.add('is-busy');
+    label.textContent = 'جاري تجهيز الملف...';
+    setTimeout(function () { link.classList.remove('is-busy'); label.textContent = 'حفظ PDF'; }, 6000);
+});
+window.addEventListener('pageshow', function () {
+    document.getElementById('pubSave').classList.remove('is-busy');
+});
+</script>
+</body>
+</html>

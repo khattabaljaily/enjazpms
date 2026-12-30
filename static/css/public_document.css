@@ -1,0 +1,57 @@
+/* صفحة الفاتورة التي يفتحها العميل من رابط واتساب. الشاشة فقط: الملف المحفوظ يأخذ تصميم الطباعة كما هو. */
+@media screen {
+  html, body.pub { background: #eef1f5; color: #111827; min-height: 100%; margin: 0; }
+  body.pub { font-family: 'Cairo', Tahoma, Arial, sans-serif; padding: 16px 12px 96px; }
+
+  .pub .rpt-kpi-icon { display: none; }   /* الصفحة بلا خط الأيقونات */
+  .pub .print-doc { display: block; box-sizing: border-box; padding: 28px; border-radius: 14px; box-shadow: 0 6px 24px rgba(15, 23, 42, .08); }
+
+  .pub-bar { position: fixed; inset: auto 0 0 0; z-index: 5; display: flex; justify-content: center;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #e2e8f0; }
+  .pub-save { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 420px; min-height: 50px;
+    border-radius: 12px; background: #0f766e; color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; }
+  .pub-save:hover, .pub-save:focus-visible { background: #115e59; color: #fff; }
+  .pub-save:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+  .pub-save.is-busy { opacity: .75; pointer-events: none; }
+
+  .pub-notice { max-width: 440px; margin: 18vh auto 0; padding: 32px 24px; text-align: center; background: #fff; border-radius: 14px; }
+  .pub-notice h1 { font-size: 21px; font-weight: 700; margin: 0 0 10px; color: #111827; }
+  .pub-notice p { font-size: 16px; margin: 0; color: #4b5563; line-height: 1.8; }
+}
+
+@media screen and (max-width: 640px) {
+  .pub .print-doc { padding: 18px 14px; }
+  .pub .print-brand-name { font-size: 18px; }
+  .pub .print-brand-name ~ div { font-size: 13px !important; }
+  .pub .print-meta-row, .pub .print-meta-row span, .pub .print-meta-row strong { font-size: 14px; }
+  .pub .print-info-label, .pub .print-box-title { font-size: 13px; }
+  .pub .print-info-value { font-size: 15px; }
+  .pub .footer-text, .pub .footer-thanks, .pub .footer-timestamps { font-size: 12px; }
+  .pub .print-total-row { font-size: 15px; }
+  .pub .print-total-row--grand, .pub .print-total-row--grand span { font-size: 18px !important; }
+  .pub .print-meta--inline { display: grid; grid-template-columns: 1fr; gap: 0; width: 100%; }
+  .pub .print-meta-row { display: flex; justify-content: space-between; gap: 12px; min-width: 0; max-width: none; padding: 8px 2px;
+    background: none; border: 0; border-bottom: 1px solid #e5e7eb; border-radius: 0; }
+  .pub .print-meta-row span, .pub .print-meta-row strong { overflow: visible; white-space: normal; max-width: none; }
+  .pub .print-info-grid { grid-template-columns: 1fr 1fr; }
+  .pub .footer-timestamps { display: block; line-height: 1.9; }
+  .pub .footer-timestamps span { display: block; }
+  .pub .footer-ts-sep { display: none !important; }
+  .pub .print-totals { width: 100%; max-width: none; }
+
+  /* كل صنف بطاقة: الاسم ثم التفاصيل، بدل سبعة أعمدة ضيقة */
+  .pub .print-table, .pub .print-table tbody, .pub .print-table tr { display: block; width: 100%; }
+  .pub .print-table thead, .pub .print-table .col-sn { display: none; }
+  .pub .print-table tr { padding: 12px 10px; border-bottom: 1px solid #e5e7eb; }
+  .pub .print-table tr:last-child { border-bottom: 0; }
+  .pub .print-table td { display: flex; justify-content: space-between; gap: 12px; width: 100% !important; padding: 3px 0 !important;
+    border: 0 !important; font-size: 14px !important; text-align: start !important; background: none !important; }
+  .pub .print-table td.col-product { display: block; font-size: 16px !important; font-weight: 700; padding-bottom: 6px !important; }
+  .pub .print-table td.col-total { font-weight: 700; font-size: 15px !important; }
+  .pub .print-table td::before { color: #6b7280; font-weight: 400; }
+  .pub .print-table td.col-qty::before { content: 'الكمية'; }
+  .pub .print-table td.col-price::before { content: 'سعر الوحدة'; }
+  .pub .print-table td.col-discount::before { content: 'الخصم'; }
+  .pub .print-table td.col-tax::before { content: 'الضريبة'; }
+  .pub .print-table td.col-total::before { content: 'الإجمالي'; }
+}

@@ -6,7 +6,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/sales.css' %}?v=3.2">
 <link rel="stylesheet" href="{% static 'css/inv_detail.css' %}?v=1.0">
-<link rel="stylesheet" href="{% static 'css/print_invoice.css' %}?v=2.7">
+<link rel="stylesheet" href="{% static 'css/print_invoice.css' %}?v=2.8">
 {% endblock %}
 
 {% block page_header %}{% endblock %}
@@ -48,7 +48,13 @@
             <button onclick="window.print()" class="cx-btn-secondary">
                 <i class="fas fa-print"></i><span>طباعة</span>
             </button>
+            <button type="button" class="cx-btn-secondary" data-pdf-url="{% url 'sales:invoice_pdf' invoice.pk %}">
+                <i class="fas fa-file-pdf"></i><span>حفظ PDF</span>
+            </button>
             {% if invoice.status in 'confirmed,partially_returned,returned' %}{% if request.user|has_perm_key:'send_invoice_email' %}
+            <button type="button" class="cx-btn-secondary" id="waOpenBtn">
+                <i class="fab fa-whatsapp"></i><span>إرسال واتساب</span>
+            </button>
             <button class="cx-btn-secondary" onclick="openEmailModal()">
                 <i class="fas fa-envelope"></i><span>إرسال بالإيميل</span>
             </button>
@@ -408,6 +414,11 @@
 
 {% include "sales/partials/print_invoice.html" %}
 
+{% if invoice.status in 'confirmed,partially_returned,returned' and request.user|has_perm_key:'send_invoice_email' %}
+{% url 'sales:invoice_whatsapp' invoice.pk as wa_url %}{% url 'sales:invoice_pdf' invoice.pk as wa_pdf %}
+{% include "sales/partials/whatsapp_modal.html" with wa_title='إرسال الفاتورة بواتساب' %}
+{% endif %}
+
 <!-- Email Modal -->
 <div class="cx-modal-backdrop sales-field-hidden" id="emailModalBackdrop">
     <div class="cx-modal sales-modal-sm">
@@ -479,6 +490,7 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'js/share_whatsapp.js' %}?v=1"></script>
 <script>
 const INVOICE_ID = {{ invoice.id }};
 const CSRF = document.cookie.match('(^|;) ?csrftoken=([^;]*)(;|$)')?.[2];

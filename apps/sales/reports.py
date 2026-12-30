@@ -312,16 +312,13 @@ class SalesReportGenerator(BranchLabelMixin):
         if self.branch is not None and customer.branch != self.branch:
             return None
 
-        # Opening balance = last entry before start_date, or customer.opening_balance
-        pre_entry = CustomerLedger.objects.filter(
-            tenant=self.tenant,
-            customer=customer,
-            entry_date__lt=self.start_date,
-        ).order_by('entry_date', 'id').last()
-        if pre_entry:
-            opening_balance = float(pre_entry.running_balance)
-        else:
-            opening_balance = float(customer.opening_balance or 0)
+        # running_balance المخزَّن لا يشمل الرصيد الافتتاحي (راجع sync_engine/recompute.py)، وترتيبه بالإدخال لا بالتاريخ؛
+        # فالرصيد في أي تاريخ = الافتتاحي + مجموع القيود حتى ذلك التاريخ.
+        def balance_until(**until):
+            moved = CustomerLedger.objects.filter(tenant=self.tenant, customer=customer, **until).aggregate(s=Sum('amount'))['s']
+            return float((customer.opening_balance or 0) + (moved or 0))
+
+        opening_balance = balance_until(entry_date__lt=self.start_date)
 
         all_entries = list(CustomerLedger.objects.filter(
             tenant=self.tenant,
@@ -358,14 +355,14 @@ class SalesReportGenerator(BranchLabelMixin):
                 'is_reversal': e.is_reversal,
             })
 
-        if entries:
-            last = entries[-1]
-            total_debit = sum(float(e.amount) for e in entries if float(e.amount) > 0)
-            total_credit = abs(sum(float(e.amount) for e in entries if float(e.amount) < 0))
-            closing_balance = float(last.running_balance) + customer_opening
-        else:
-            total_debit = total_credit = 0.0
-            closing_balance = opening_balance
+        # الإجماليات من صافي كل مستند داخل الفترة، فيبقى: أول المدة + المديونية − المدفوعات = الختامي
+        nets = {}
+        for e in all_entries:
+            key = (e.reference_type, e.reference_id, e.entry_type) if e.reference_type and e.reference_id else e.id
+            nets[key] = nets.get(key, Decimal('0')) + e.amount
+        total_debit = float(sum(n for n in nets.values() if n > 0))
+        total_credit = float(-sum(n for n in nets.values() if n < 0))
+        closing_balance = balance_until(entry_date__lte=self.end_date)
 
         return {
             'customer': customer,

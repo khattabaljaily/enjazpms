@@ -1,0 +1,13 @@
+<div class="cx-scene printable-scene" data-print-date="{{ print_date }}">
+    <div class="rpt-hero rpt-hero--sales">
+        <div class="rpt-hero-inner">
+            <div class="rpt-hero-left">
+                <div>
+                    <h1 class="rpt-hero-title">كشف حساب عميل</h1>
+                    <p class="rpt-hero-desc">{{ tenant.name }}{% if tenant.phone %} — <span dir="ltr">{{ tenant.phone }}</span>{% endif %}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% include "sales/partials/statement_body.html" %}
+</div>

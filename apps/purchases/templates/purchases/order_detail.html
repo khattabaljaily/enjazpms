@@ -5,7 +5,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/sales.css' %}?v=3.1">
 <link rel="stylesheet" href="{% static 'css/inv_detail.css' %}?v=1.0">
-<link rel="stylesheet" href="{% static 'css/print_invoice.css' %}?v=2.7">
+<link rel="stylesheet" href="{% static 'css/print_invoice.css' %}?v=2.8">
 {% endblock %}
 
 {% block page_header %}{% endblock %}
@@ -52,6 +52,9 @@
             <a href="{% url 'purchases:order_detail' invoice.id %}?print=1" target="_blank" rel="noopener" class="cx-btn-secondary">
                 <i class="fas fa-print"></i><span>طباعة</span>
             </a>
+            <button type="button" class="cx-btn-secondary" data-pdf-url="self" data-pdf-name="أمر شراء {{ invoice.invoice_number }}{% if invoice.supplier %} - {{ invoice.supplier.name }}{% endif %}">
+                <i class="fas fa-file-pdf"></i><span>حفظ PDF</span>
+            </button>
             {% if can_edit %}
             <a href="{% url 'purchases:order_edit' invoice.id %}" class="cx-btn-secondary">
                 <i class="fas fa-pen-to-square"></i><span>تعديل</span>

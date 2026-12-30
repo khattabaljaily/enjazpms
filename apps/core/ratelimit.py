@@ -88,3 +88,13 @@ def retry_after_minutes(key, window):
         return 1
     left = (oldest + timedelta(seconds=window) - timezone.now()).total_seconds()
     return max(1, int(left // 60) + 1)
+
+
+def allow_ip(request, name, limit, window):
+    """يسجل محاولة لعنوان الزائر ويعيد False إن تجاوز الحد (للصفحات العامة)."""
+    ip = client_ip(request)
+    key = f'{name}:{ip}'
+    if is_limited(key, ip_limit(ip, limit), window):
+        return False
+    record(key)
+    return True

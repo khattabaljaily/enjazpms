@@ -1,4 +1,4 @@
-{% load static store_tags %}
+{% load static store_tags doc_assets %}
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="{% static 'vendor/fontawesome-6.4.0/css/all.min.css' %}">
 <link rel="stylesheet" href="{% static 'css/store_price_list.css' %}?v=5.0">
 <style>:root { --brand: {{ store.accent_color }}; }</style>
+{% print_size_style store.tenant %}
 </head>
 <body>
 
@@ -26,6 +27,9 @@
       </div>
       <button type="button" class="pl-print-btn" onclick="window.print()" title="طباعة القائمة">
         <i class="fas fa-print"></i>
+      </button>
+      <button type="button" class="pl-print-btn" data-pdf-url="self" data-pdf-search="#plSearch" data-pdf-name="قائمة الأسعار - {{ store.display_name }}" title="حفظ القائمة PDF" aria-label="حفظ القائمة PDF">
+        <i class="fas fa-file-pdf"></i>
       </button>
     </div>
     {% include 'store/partials/branch_bar.html' %}
@@ -48,7 +52,7 @@
     {% if store.tenant.phone %}<span><i class="fas fa-phone"></i> {{ store.tenant.phone }}</span>{% endif %}
     {% if store.tenant.email %}<span><i class="fas fa-envelope"></i> {{ store.tenant.email }}</span>{% endif %}
     {% if store.whatsapp %}<span><i class="fab fa-whatsapp"></i> {{ store.whatsapp }}</span>{% endif %}
-    <span id="plPrintDate"></span>
+    <span id="plPrintDate">تاريخ الطباعة: {% now "j/n/Y" %}</span>
   </div>
 </div>
 
@@ -136,6 +140,7 @@
   <span class="pl-print-footer__brand"><i class="fas fa-capsules"></i> ENJAZ PMS</span>
 </div>
 
+<script src="{% static 'js/pdf_save.js' %}?v=1"></script>
 <script>
 (function () {
   var searchInput = document.getElementById('plSearch');

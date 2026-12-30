@@ -1,0 +1,27 @@
+{# المتغيرات: wa_title وwa_url وwa_pdf #}
+<div class="cx-modal-backdrop no-print" id="waModal"
+     style="display:none; position:fixed; inset:0; z-index:1080; align-items:center; justify-content:center; padding:1rem; overflow-y:auto; background:rgba(15,23,42,.55)"
+     data-url="{{ wa_url }}" data-pdf="{{ wa_pdf }}">
+    <div class="cx-modal" style="width:100%; max-width:440px; margin:auto" role="dialog" aria-modal="true" aria-labelledby="waTitle">
+        <div class="cx-modal-header">
+            <h3 class="cx-modal-title" id="waTitle"><i class="fab fa-whatsapp me-2"></i>{{ wa_title }}</h3>
+            <button type="button" class="cx-modal-close" data-wa-close aria-label="إغلاق"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="cx-modal-body">
+            <label class="cx-label" for="waPhone">رقم واتساب العميل</label>
+            <input type="tel" id="waPhone" class="cx-input" dir="ltr" inputmode="tel" autocomplete="off">
+            <div class="small text-muted mt-1" id="waSaveHint" hidden>لا يوجد رقم محفوظ لهذا العميل، وسيُحفظ هذا الرقم في بياناته.</div>
+            <label class="cx-label mt-3" for="waMessage">الرسالة</label>
+            <textarea id="waMessage" class="cx-input" rows="7"></textarea>
+            <div id="waError" class="text-danger mt-2" role="alert" hidden></div>
+        </div>
+        <div class="cx-modal-footer" style="flex-wrap:wrap">
+            <button type="button" class="cx-btn-secondary" id="waShareFile" hidden disabled>
+                <i class="fas fa-file-pdf me-1"></i><span>جاري تجهيز الملف...</span>
+            </button>
+            <button type="button" class="cx-btn-add" id="waSend" disabled>
+                <i class="fab fa-whatsapp me-1"></i><span>فتح محادثة العميل</span>
+            </button>
+        </div>
+    </div>
+</div>

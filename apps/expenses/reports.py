@@ -106,6 +106,9 @@ class ExpensesReportGenerator(BranchLabelMixin):
             })
 
         data.sort(key=lambda x: x['total_amount_raw'], reverse=True)
+        largest = data[0]['total_amount_raw'] if data else 0
+        for row in data:    # طول عمود التوزيع نسبةً إلى أكبر فئة
+            row['bar_percent'] = round(100 * row['total_amount_raw'] / largest) if largest > 0 else 0
         grand_total = sum(r['total_amount_raw'] for r in data)
 
         return {

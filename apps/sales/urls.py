@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import share_views, views
 
 app_name = 'sales'
 
@@ -16,6 +16,10 @@ urlpatterns = [
     path('<int:pk>/cancel/', views.invoice_cancel_ajax, name='invoice_cancel'),
     path('<int:pk>/pay/', views.record_payment_ajax, name='record_payment'),
     path('<int:pk>/send-email/', views.invoice_send_email_ajax, name='invoice_send_email'),
+    path('<int:pk>/pdf/', share_views.invoice_pdf, name='invoice_pdf'),
+    path('<int:pk>/whatsapp/', share_views.invoice_whatsapp, name='invoice_whatsapp'),
+    path('quotes/<int:pk>/whatsapp/', share_views.quote_whatsapp, name='quote_whatsapp'),
+    path('customers/<int:pk>/statement/whatsapp/', share_views.statement_whatsapp, name='statement_whatsapp'),
 
     # ── Returns ──────────────────────────────────────────────
     path('returns/', views.return_list, name='return_list'),

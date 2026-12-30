@@ -109,6 +109,7 @@ MIDDLEWARE = [
     'apps.core.middleware.TimezoneMiddleware',
     'apps.core.middleware.ActiveTenantMiddleware',
     'apps.accounts.activity_middleware.ActivityLogMiddleware',
+    'apps.core.pdf.PagePdfMiddleware',   # حفظ أي صفحة مطبوعة PDF (?_pdf=1)؛ الأخير كي يعمل بتوقيت المشترك
 ]
 
 ROOT_URLCONF = 'PROJECT.urls'

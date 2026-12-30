@@ -6,11 +6,16 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from apps.core.views import service_worker, pwa_manifest
+from apps.sales.share_views import public_document, public_document_pdf
 
 urlpatterns = [
     # PWA
     path('sw.js', service_worker, name='service_worker'),
     path('manifest.json', pwa_manifest, name='pwa_manifest'),
+
+    # رابط المستند العام المرسل للعميل: فاتورة أو عرض سعر أو كشف حساب (موقَّع، 30 يوماً)
+    path('i/<str:token>/', public_document, name='public_document'),
+    path('i/<str:token>/pdf/', public_document_pdf, name='public_document_pdf'),
 
     # Admin
     path('DDQR9KHA/', admin.site.urls),

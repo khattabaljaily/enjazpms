@@ -679,8 +679,8 @@
         {
           "key": "send_invoice_email",
           "label": {
-            "ar": "إرسال فاتورة المبيعات بالبريد الإلكتروني",
-            "en": "Send sales invoice by email"
+            "ar": "إرسال الفواتير وعروض الأسعار وكشوف الحساب للعميل (بريد إلكتروني أو واتساب)",
+            "en": "Send invoices, quotes and statements to customers (email or WhatsApp)"
           }
         },
         {

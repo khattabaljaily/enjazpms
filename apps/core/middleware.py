@@ -99,6 +99,7 @@ class TenantMiddleware:
                     '/store/',
                     '/catalog/',
                     '/verify/',
+                    '/i/',   # رابط المستند العام المرسل للعميل
                     '/sw.js', '/manifest.json',   # عامل الخدمة والبيان لا يُحوَّلان (KT-42: كان التسجيل يفشل)
                 ]
                 if not any(request.path.startswith(path) for path in safe_paths):
@@ -115,6 +116,7 @@ class TenantMiddleware:
                             '/pending-approval/',
                             '/accounts/logout/',
                             EXIT_IMPERSONATION_PATH,
+                            '/i/',   # رابط المستند العام المرسل للعميل
                             '/static/',
                             '/media/',
                             '/verify/',
@@ -128,6 +130,7 @@ class TenantMiddleware:
                             '/support/',
                             '/accounts/logout/',
                             EXIT_IMPERSONATION_PATH,
+                            '/i/',   # رابط المستند العام المرسل للعميل
                             '/static/',
                             '/media/',
                             '/verify/',
@@ -194,6 +197,7 @@ class ActiveTenantMiddleware:
             '/no-tenant/',
             '/store/',
             '/verify/',
+            '/i/',   # رابط المستند العام المرسل للعميل
         ]
     
     def __call__(self, request):
@@ -314,6 +318,7 @@ class TermsMiddleware:
         '/accounts/login/',
         '/accounts/api/login/',
         '/terms/',
+        '/i/',   # رابط المستند العام المرسل للعميل
         '/static/',
         '/media/',
         '/admin/',

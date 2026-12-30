@@ -1586,8 +1586,8 @@ def build_customer_statement_timeline(tenant, entries):
     """
     يبني قائمة حركات كشف حساب العميل من قيود CustomerLedger خام، بعد تجميع
     أنماط الإلغاء/التعديل بدل عرضها كقيود متفرقة مربكة:
-      - مجموعة قيود بنفس (reference_type, reference_id) لو آخرها قيد غير
-        معكوس (تعديل فاتورة: عكس ثم إعادة إنشاء) → تُعرض النسخة الأخيرة فقط.
+      - مجموعة قيود بنفس (reference_type, reference_id, entry_type) لو آخرها قيد
+        غير معكوس (تعديل فاتورة: عكس ثم إعادة إنشاء) → تُعرض النسخة الأخيرة فقط.
       - لو آخرها معكوس (إلغاء بلا إعادة إنشاء بعده) → تُلخَّص في قيد واحد.
       - إلغاء فاتورة آجلة بالكامل (الفاتورة + كل دفعاتها معكوسة) يُلخَّص في
         سطر واحد للفاتورة كلها، بدل عرض الفاتورة وكل دفعة وكل عكس منفصلين.
@@ -1644,8 +1644,15 @@ def build_customer_statement_timeline(tenant, entries):
         ref_type, ref_id = key
         last = group_entries[-1]
 
-        if not last.is_reversal:
-            result.append(item(last, last.id, is_edited=len(group_entries) > 1))
+        # القيود تُعكس لكل نوع على حدة (_reverse_customer_ledger)، والفاتورة النقدية قيدان بالمرجع نفسه
+        # (فاتورة + سداد)، والمختلطة قد يكون لها سدادان. فالساري من كل نوع = ما بعد آخر عكس له.
+        by_type = {}
+        for e in group_entries:
+            by_type.setdefault(e.entry_type, []).append(e)
+        if not all(rows[-1].is_reversal for rows in by_type.values()):
+            for rows in by_type.values():
+                after = max((i + 1 for i, e in enumerate(rows) if e.is_reversal), default=0)
+                result.extend(item(e, e.id, is_edited=after > 0) for e in rows[after:])
             continue
 
         # آخر قيد في المجموعة معكوس = المجموعة مُلغاة بالكامل

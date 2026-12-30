@@ -21,6 +21,7 @@
             </div>
             <div class="rpt-hero-actions">
                 <button onclick="window.print()" class="rpt-hero-btn"><i class="fas fa-print"></i> طباعة</button>
+                <button type="button" data-pdf-url="self" class="rpt-hero-btn"><i class="fas fa-file-pdf"></i> حفظ PDF</button>
                 <a href="{% url 'stocks:reports:shipments_in_transit_report_export' %}" class="rpt-hero-btn"><i class="fas fa-download"></i> تصدير CSV</a>
                 <a href="{% url 'stocks:shipment_list' %}" class="rpt-hero-btn"><i class="fas fa-arrow-left"></i> عودة</a>
             </div>

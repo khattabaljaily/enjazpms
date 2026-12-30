@@ -21,6 +21,10 @@
             </div>
             <div class="rpt-hero-actions">
                 <button onclick="window.print()" class="rpt-hero-btn"><i class="fas fa-print"></i> طباعة</button>
+                <button type="button" data-pdf-url="self"{% if report %} data-pdf-name="كشف حساب - {{ report.customer.name }} - {{ end_date|date:'Y-m-d' }}"{% endif %} class="rpt-hero-btn"><i class="fas fa-file-pdf"></i> حفظ PDF</button>
+                {% if report and request.user|has_perm_key:'send_invoice_email' %}
+                <button type="button" id="waOpenBtn" class="rpt-hero-btn"><i class="fab fa-whatsapp"></i> إرسال واتساب</button>
+                {% endif %}
                 {% if report %}
                 <a href="{% url 'reports:customer_statement_export' %}?customer_id={{ selected_customer_id }}&start_date={{ start_date }}&end_date={{ end_date }}{% if selected_branch %}&branch={{ selected_branch.id }}{% endif %}" class="rpt-hero-btn"><i class="fas fa-download"></i> تصدير</a>
                 {% endif %}
@@ -58,102 +62,7 @@
     </div>
 
     {% if report %}
-    <div class="rpt-kpi-grid" style="grid-template-columns: repeat(4, 1fr);">
-        <div class="rpt-kpi-card rpt-kpi--blue">
-            <div class="rpt-kpi-icon"><i class="fas fa-clock-rotate-left"></i></div>
-            <div class="rpt-kpi-value">{{ report.summary.opening_balance }}</div>
-            <div class="rpt-kpi-label">رصيد أول المدة</div>
-        </div>
-        <div class="rpt-kpi-card rpt-kpi--purple">
-            <div class="rpt-kpi-icon"><i class="fas fa-file-invoice"></i></div>
-            <div class="rpt-kpi-value">{{ report.summary.total_debit }}</div>
-            <div class="rpt-kpi-label">إجمالي المديونية</div>
-        </div>
-        <div class="rpt-kpi-card rpt-kpi--green">
-            <div class="rpt-kpi-icon"><i class="fas fa-hand-holding-dollar"></i></div>
-            <div class="rpt-kpi-value">{{ report.summary.total_credit }}</div>
-            <div class="rpt-kpi-label">إجمالي المدفوعات</div>
-        </div>
-        <div class="rpt-kpi-card {% if report.summary.closing_balance|first == '-' %}rpt-kpi--green{% else %}rpt-kpi--amber{% endif %}">
-            <div class="rpt-kpi-icon"><i class="fas fa-balance-scale"></i></div>
-            <div class="rpt-kpi-value">{{ report.summary.closing_balance }}</div>
-            <div class="rpt-kpi-label">المديونية الختامية</div>
-        </div>
-    </div>
-
-    <div class="rpt-panel">
-        <div class="rpt-panel-header rpt-panel-header--sales">
-            <h3 class="rpt-panel-title">
-                <i class="fas fa-table me-2"></i>كشف حساب: {{ report.customer.name }}
-                <span style="font-size:0.78rem; opacity:.8; margin-right:.5rem;">{{ start_date }} — {{ end_date }}</span>
-            </h3>
-        </div>
-        <div class="rpt-panel-body">
-            {% if report.data %}
-            <div class="table-responsive">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>التاريخ</th>
-                            <th>نوع القيد</th>
-                            <th class="text-end">المبلغ</th>
-                            <th class="text-end">المديونية التراكمية</th>
-                            <th>ملاحظات</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for entry in report.data %}
-                        {% if entry.entry_type_key == 'opening' %}
-                        <tr style="background:rgba(246,168,33,.08); font-weight:700; border-bottom:2px solid rgba(246,168,33,.2);">
-                        {% elif entry.entry_type_key == 'payment' %}
-                        <tr style="background:rgba(16,185,129,.07);">
-                        {% elif entry.entry_type_key == 'return' %}
-                        <tr style="background:rgba(6,182,212,.07);">
-                        {% elif entry.entry_type_key == 'invoice' %}
-                        <tr style="background:rgba(239,68,68,.05);">
-                        {% elif entry.entry_type_key == 'adjustment' %}
-                        <tr style="background:rgba(251,191,36,.06);">
-                        {% else %}
-                        <tr>
-                        {% endif %}
-                            <td class="text-muted">{{ entry.entry_date }}</td>
-                            <td>
-                                {% if entry.entry_type_key == 'opening' %}
-                                <span class="badge" style="background:rgba(246,168,33,.15); color:#a8660c; font-size:.75rem; border-radius:6px; padding:.25rem .6rem;">{{ entry.entry_type }}</span>
-                                {% elif entry.entry_type_key == 'invoice' %}
-                                <span class="badge" style="background:rgba(239,68,68,.12); color:#dc2626; font-size:.75rem; border-radius:6px; padding:.25rem .6rem;">{{ entry.entry_type }}</span>
-                                {% elif entry.entry_type_key == 'payment' %}
-                                <span class="badge" style="background:rgba(17,153,142,.13); color:#0d7a72; font-size:.75rem; border-radius:6px; padding:.25rem .6rem;">{{ entry.entry_type }}</span>
-                                {% elif entry.entry_type_key == 'return' %}
-                                <span class="badge" style="background:rgba(8,145,178,.13); color:#0369a1; font-size:.75rem; border-radius:6px; padding:.25rem .6rem;">{{ entry.entry_type }}</span>
-                                {% elif entry.entry_type_key == 'adjustment' %}
-                                <span class="badge" style="background:rgba(251,191,36,.18); color:#b45309; font-size:.75rem; border-radius:6px; padding:.25rem .6rem;">{{ entry.entry_type }}</span>
-                                {% else %}
-                                <span class="badge" style="background:rgba(107,114,128,.12); color:#6b7280; font-size:.75rem; border-radius:6px; padding:.25rem .6rem;">{{ entry.entry_type }}</span>
-                                {% endif %}
-                                {% if entry.is_edited %}
-                                <span class="badge" style="background:rgba(251,191,36,.2); color:#b45309; font-size:.7rem; border-radius:5px; padding:.2rem .5rem; margin-right:.3rem;">تم التعديل</span>
-                                {% endif %}
-                                {% if entry.is_reversal %}
-                                <span class="badge" style="background:rgba(239,68,68,.15); color:#dc2626; font-size:.7rem; border-radius:5px; padding:.2rem .5rem; margin-right:.3rem;">إلغاء</span>
-                                {% endif %}
-                            </td>
-                            <td class="text-end fw-bold" style="color:{% if entry.entry_type_key == 'opening' %}#c9840f{% elif entry.entry_type_key == 'payment' or entry.entry_type_key == 'return' %}#11998e{% elif entry.entry_type_key == 'adjustment' %}#d97706{% else %}#dc2626{% endif %}">{{ entry.amount }}</td>
-                            <td class="text-end fw-bold" style="color:#c9840f;">{{ entry.running_balance }}</td>
-                            <td class="text-muted" style="font-size:.8rem;">{{ entry.notes|default:"—" }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-            <div class="rpt-empty">
-                <i class="fas fa-file-invoice-dollar"></i>
-                <p>لا توجد حركات في هذه الفترة</p>
-            </div>
-            {% endif %}
-        </div>
-    </div>
+    {% include "sales/partials/statement_body.html" %}
     {% elif selected_customer_id %}
     <div class="rpt-panel">
         <div class="rpt-panel-body">
@@ -175,4 +84,15 @@
     {% endif %}
 
 </div>
+
+{% if report and request.user|has_perm_key:'send_invoice_email' %}
+{% url 'sales:statement_whatsapp' report.customer.pk as wa_base %}
+{% with start=start_date|date:'Y-m-d' end=end_date|date:'Y-m-d' %}{% with wa_url=wa_base|add:'?start_date='|add:start|add:'&end_date='|add:end %}
+{% include "sales/partials/whatsapp_modal.html" with wa_title='إرسال كشف الحساب بواتساب' wa_pdf='self' %}
+{% endwith %}{% endwith %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if report %}<script src="{% static 'js/share_whatsapp.js' %}?v=1"></script>{% endif %}
 {% endblock %}

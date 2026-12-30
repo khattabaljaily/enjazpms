@@ -1,4 +1,4 @@
-{% load static %}
+{% load static doc_assets %}
 {% load humanize %}
 {% load permission_tags %}
 <!DOCTYPE html>
@@ -58,6 +58,7 @@
 
     {% block extra_css %}{% endblock %}
     <link rel="stylesheet" href="{% static 'css/a11y-contrast.css' %}?v=1">
+    {% if request.tenant %}{% print_size_style request.tenant %}{% endif %}
 </head>
 <body>
     <div id="global-alerts" class="container mt-3"></div>
@@ -89,6 +90,7 @@
     <script src="{% static 'js/main.js' %}?v=4.0"></script>
     <script src="{% static 'js/stack_tables.js' %}"></script>
     <script src="{% static 'js/form_labels.js' %}"></script>
+    <script src="{% static 'js/pdf_save.js' %}?v=1"></script>
 
     <!-- Global permission-denied handler: reads server message for all jQuery AJAX errors -->
     <script>

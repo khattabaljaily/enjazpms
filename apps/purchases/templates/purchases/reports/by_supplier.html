@@ -27,6 +27,7 @@
                 <button onclick="window.print()" class="rpt-hero-btn">
                     <i class="fas fa-print"></i> طباعة
                 </button>
+                <button type="button" data-pdf-url="self" class="rpt-hero-btn"><i class="fas fa-file-pdf"></i> حفظ PDF</button>
                 <a href="{% url 'purchases:reports:by_supplier_report_export' %}?start_date={{ start_date|date:"Y-m-d" }}&end_date={{ end_date|date:"Y-m-d" }}{% if selected_supplier_id %}&supplier_id={{ selected_supplier_id }}{% endif %}{% if selected_branch %}&branch={{ selected_branch.id }}{% endif %}" class="rpt-hero-btn">
                     <i class="fas fa-download"></i> تصدير CSV
                 </a>

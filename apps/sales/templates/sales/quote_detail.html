@@ -5,7 +5,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/sales.css' %}?v=3.2">
 <link rel="stylesheet" href="{% static 'css/inv_detail.css' %}?v=1.0">
-<link rel="stylesheet" href="{% static 'css/print_quote.css' %}?v=2.5">
+<link rel="stylesheet" href="{% static 'css/print_quote.css' %}?v=2.6">
 {% endblock %}
 
 {% block page_header %}{% endblock %}
@@ -49,6 +49,14 @@
             <button onclick="window.print()" class="cx-btn-secondary">
                 <i class="fas fa-print"></i><span>طباعة</span>
             </button>
+            <button type="button" class="cx-btn-secondary" data-pdf-url="self" data-pdf-name="عرض سعر {{ quote.quote_number }}{% if quote.customer %} - {{ quote.customer.name }}{% endif %}">
+                <i class="fas fa-file-pdf"></i><span>حفظ PDF</span>
+            </button>
+            {% if quote.status in 'sent,accepted,converted' and request.user|has_perm_key:'send_invoice_email' %}
+            <button type="button" class="cx-btn-secondary" id="waOpenBtn">
+                <i class="fab fa-whatsapp"></i><span>إرسال واتساب</span>
+            </button>
+            {% endif %}
             {% if can_edit %}
             <a href="{% url 'sales:quote_edit' quote.pk %}" class="cx-btn-secondary">
                 <i class="fas fa-pencil"></i><span>تعديل</span>
@@ -319,9 +327,15 @@
     </div>
 </div>
 
+{% if quote.status in 'sent,accepted,converted' and request.user|has_perm_key:'send_invoice_email' %}
+{% url 'sales:quote_whatsapp' quote.pk as wa_url %}
+{% include "sales/partials/whatsapp_modal.html" with wa_title='إرسال عرض السعر بواتساب' wa_pdf='self' %}
+{% endif %}
+
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'js/share_whatsapp.js' %}?v=1"></script>
 <script>
 const QUOTE_ID = {{ quote.id }};
 const CSRF = document.cookie.match('(^|;) ?csrftoken=([^;]*)(;|$)')?.[2] || '{{ csrf_token }}';

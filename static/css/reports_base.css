@@ -471,10 +471,10 @@ td.text-end .rpt-hc { text-align: left; }
 }
 
 /* !important هنا لأن بعض التقارير تكتب عدد أعمدة الكمبيوتر داخل الصفحة (style) فيلغي تنسيق الشاشات الأصغر */
-@media (max-width: 992px) {
+@media screen and (max-width: 992px) {
     .rpt-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) !important; grid-auto-flow: row !important; }
 }
-@media (max-width: 768px) {
+@media screen and (max-width: 768px) {
     .rpt-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0.75rem; }
     .rpt-kpi-grid > .rpt-kpi-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .rpt-hero-inner { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
@@ -488,7 +488,7 @@ td.text-end .rpt-hc { text-align: left; }
     .rpt-panel .table thead th,
     .rpt-panel .table tbody td { padding: 0.5rem 0.75rem; font-size: 0.78rem; }
 }
-@media (max-width: 480px) {
+@media screen and (max-width: 480px) {
     .rpt-hero { padding: 0.875rem; border-radius: 12px; }
     .rpt-hero-title { font-size: 1.05rem; }
     .rpt-hero-desc { font-size: 0.78rem; }
@@ -524,9 +524,15 @@ td.text-end .rpt-hc { text-align: left; }
     .rpt-filters,
     .rpt-hero-actions,
     .rpt-chart-wrap,
+    .rpt-panel:has(canvas),   /* الرسم للشاشة، وأرقامه في الجدول؛ فلا يبقى عنوانه وحده على الورق */
     .rpt-hero::before,
     .rpt-hero::after,
     .no-print { display: none !important; }
+
+    /* عرض الورقة أقل من 768px فتختفي أعمدة «الشاشة الكبيرة» من الطباعة بلا تنبيه؛ على الورق تظهر كل الأعمدة */
+    .rpt-panel .d-none.d-sm-table-cell,
+    .rpt-panel .d-none.d-md-table-cell,
+    .rpt-panel .d-none.d-lg-table-cell { display: table-cell !important; }
 
     /* ── 2. Reset page layout ───────────────────────────────── */
     html, body {

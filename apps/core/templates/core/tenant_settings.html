@@ -247,6 +247,35 @@
                         </div>
                     </div>
 
+                    <div class="col-md-6">
+                        <label class="ts-label" for="printFontSize">حجم خط المطبوعات</label>
+                        <div class="ts-field">
+                            <span class="ts-field__icon"><i class="fas fa-text-height"></i></span>
+                            <select class="form-select ts-input" id="printFontSize" name="print_font_size">
+                                {% for value, label in print_size_choices %}<option value="{{ value }}" {% if value == print_size %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <small class="text-muted d-block mt-1">يسري على الطباعة وملفات PDF والمستندات المرسلة للعميل.</small>
+                    </div>
+                    <div class="col-12"></div>
+
+                    <div class="col-lg-4">
+                        <label class="ts-label" for="waInvoice">رسالة واتساب مع الفاتورة</label>
+                        <textarea class="form-control ts-input" id="waInvoice" name="whatsapp_invoice_message" rows="7" maxlength="1000">{{ whatsapp_messages.whatsapp_invoice_message }}</textarea>
+                        <small class="text-muted d-block mt-1">كلمات تُستبدل تلقائياً: {اسم العميل} {رقم الفاتورة} {اسم المتجر} {المبلغ} {الرابط}</small>
+                    </div>
+                    <div class="col-lg-4">
+                        <label class="ts-label" for="waQuote">رسالة واتساب مع عرض السعر</label>
+                        <textarea class="form-control ts-input" id="waQuote" name="whatsapp_quote_message" rows="7" maxlength="1000">{{ whatsapp_messages.whatsapp_quote_message }}</textarea>
+                        <small class="text-muted d-block mt-1">كلمات تُستبدل تلقائياً: {اسم العميل} {رقم العرض} {اسم المتجر} {المبلغ} {الرابط}</small>
+                    </div>
+                    <div class="col-lg-4">
+                        <label class="ts-label" for="waStatement">رسالة واتساب للتذكير بالمديونية مع كشف الحساب</label>
+                        <textarea class="form-control ts-input" id="waStatement" name="whatsapp_statement_message" rows="7" maxlength="1000">{{ whatsapp_messages.whatsapp_statement_message }}</textarea>
+                        <small class="text-muted d-block mt-1">كلمات تُستبدل تلقائياً: {اسم العميل} {اسم المتجر} {الرصيد} {الرابط}</small>
+                    </div>
+                    <div class="col-12"><small class="text-muted">اترك أي رسالة فارغة للعودة إلى النص الأصلي.</small></div>
+
                     <div class="col-12">
                         <div class="ts-switches">
                             <div class="ts-switches__head">

@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="{% static 'css/sales.css' %}?v=3.2">
 <link rel="stylesheet" href="{% static 'css/inv_detail.css' %}?v=1.0">
 <link rel="stylesheet" href="{% static 'css/stocks.css' %}?v=1.0">
-<link rel="stylesheet" href="{% static 'css/print_invoice.css' %}?v=2.7">
+<link rel="stylesheet" href="{% static 'css/print_invoice.css' %}?v=2.8">
 {% endblock %}
 
 {% block page_header %}{% endblock %}
@@ -54,6 +54,9 @@
             {% elif destruction.status == 'confirmed' %}
             <button class="cx-btn-secondary" onclick="window.print()">
                 <i class="fas fa-print"></i><span>طباعة الشهادة</span>
+            </button>
+            <button type="button" class="cx-btn-secondary" data-pdf-url="self" data-pdf-name="شهادة إتلاف {{ destruction.destruction_number }}">
+                <i class="fas fa-file-pdf"></i><span>حفظ PDF</span>
             </button>
             {% endif %}
         </div>
