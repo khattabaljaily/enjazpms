@@ -792,15 +792,11 @@ def agent_statement(request):
             agent = None
 
         if agent:
-            # Opening balance = running_balance of last entry before start_date
-            pre_entry = AgentLedger.objects.filter(
-                tenant=tenant, agent=agent,
-                entry_date__lt=start_date,
-            ).order_by('entry_date', 'id').last()
-            if pre_entry:
-                opening_balance = float(pre_entry.running_balance)
-            else:
-                opening_balance = float(agent.opening_balance or 0)
+            # running_balance المخزَّن لا يشمل المستحقات الافتتاحية؛ الرصيد = الافتتاحي + مجموع القيود
+            moved_before = AgentLedger.objects.filter(
+                tenant=tenant, agent=agent, entry_date__lt=start_date,
+            ).aggregate(s=Sum('amount'))['s']
+            opening_balance = float((agent.opening_balance or 0) + (moved_before or 0))
 
             entries = list(AgentLedger.objects.filter(
                 tenant=tenant,
@@ -808,13 +804,15 @@ def agent_statement(request):
                 entry_date__gte=start_date,
                 entry_date__lte=end_date,
             ).order_by('entry_date', 'id'))
+            running = (agent.opening_balance or 0) + (moved_before or 0)
             for e in entries:
                 e.display_label = agent_ledger_display_label(e.entry_type, e.reference_type)
+                running += e.amount
+                e.running_balance = running  # للعرض فقط، لا يُحفظ
 
             total_debit = sum(float(e.amount) for e in entries if float(e.amount) > 0)
             total_credit = abs(sum(float(e.amount) for e in entries if float(e.amount) < 0))
-            last_entry = entries[-1] if entries else None
-            closing_balance = float(last_entry.running_balance) if last_entry else opening_balance
+            closing_balance = float(running)
 
             report = {
                 'agent': agent,
@@ -1083,8 +1081,12 @@ def agent_portal_statement(request):
         tenant=tenant, agent=agent,
         entry_date__gte=start_date, entry_date__lte=end_date,
     ).order_by('entry_date', 'id'))
+    running = (agent.opening_balance or 0) + (AgentLedger.objects.filter(
+        tenant=tenant, agent=agent, entry_date__lt=start_date).aggregate(s=Sum('amount'))['s'] or 0)
     for e in entries:
         e.display_label = agent_ledger_display_label(e.entry_type, e.reference_type)
+        running += e.amount
+        e.running_balance = running  # للعرض فقط، لا يُحفظ
 
     balance          = _agent_balance(tenant, agent)
     total_commission = sum(e.amount for e in entries if e.amount > 0)

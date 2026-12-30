@@ -337,38 +337,25 @@ def supplier_transactions_api(request, pk):
             'opening': 'مديونية افتتاحية',
         }
 
-        # Collapse edit patterns: find groups that have reversals, keep only the latest non-reversal
-        max_reversal_id = {}
-        for e in entries:
-            if e.is_reversal and e.reference_type and e.reference_id:
-                key = (e.reference_type, e.reference_id)
-                max_reversal_id[key] = max(max_reversal_id.get(key, 0), e.id)
-
-        for e in entries:
-            if e.is_reversal:
-                continue  # always skip reversal entries from display
-            key = (e.reference_type, e.reference_id) if (e.reference_type and e.reference_id) else None
-            rev_id = max_reversal_id.get(key, 0) if key else 0
-            if rev_id > 0 and e.id < rev_id:
-                continue  # this entry was superseded by an edit — skip it
-            is_edited = rev_id > 0
-            # use stored running_balance (sum of ledger entries) + opening for the true balance
-            true_balance = (e.running_balance or Decimal('0')) + opening
-            hc_true_balance = None
-            if is_hc_supplier and e.hc_running_balance is not None:
-                hc_true_balance = e.hc_running_balance
-                last_hc_balance = hc_true_balance
+        from apps.purchases.services import supplier_statement_rows
+        rows, _closing = supplier_statement_rows(entries, opening)
+        hc_rows, hc_closing = supplier_statement_rows(entries, opening, True) if is_hc_supplier else ([], None)
+        hc_balances = {row[0].id: row[3] for row in hc_rows}
+        if is_hc_supplier:
+            last_hc_balance = hc_closing
+        for e, net, hc_net, true_balance, is_edited in rows:
+            hc_true_balance = hc_balances.get(e.id)
             data.append({
                 'entry_date': e.entry_date.strftime('%Y-%m-%d') if e.entry_date else '',
                 'entry_type': e.entry_type,
                 'entry_type_label': labels.get(e.entry_type, e.entry_type),
-                'amount': str(abs(e.amount)),
+                'amount': str(abs(net)),
                 'running_balance': str(true_balance),
                 'notes': e.notes or '—',
                 'reference_type': e.reference_type or '—',
                 'reference_id': e.reference_id,
                 'is_edited': is_edited,
-                'hc_amount': str(abs(e.hc_amount)) if e.hc_amount is not None else None,
+                'hc_amount': str(abs(hc_net)) if hc_net is not None else None,
                 'hc_running_balance': str(hc_true_balance) if hc_true_balance is not None else None,
                 'hc_exchange_rate': str(e.hc_exchange_rate) if e.hc_exchange_rate is not None else None,
                 'hc_currency': e.hc_currency or hc_sym,

@@ -313,6 +313,37 @@ def _reverse_payments(tenant, invoice):
         payment.save(update_fields=['is_reversed', 'updated_at'])
 
 
+def supplier_statement_rows(entries, opening, is_hc=False):
+    """
+    صفوف كشف المورد من قيود مرتبة (entry_date, id) برصيد جارٍ يبدأ من opening.
+
+    المستند المعدَّل أو الملغى (له قيد عكسي) يُختصر إلى صافيه في صف واحد لكل نوع قيد، وصافي الصفر لا يظهر.
+    الرصيد يُجمع من الصفوف نفسها لا من running_balance المخزَّن، فلا يبقى فيه أثر فاتورة أُلغيت.
+    مع is_hc تُجمع hc_amount؛ والقيد الذي بلا قيمة بالعملة الصعبة يظهر برصيد None ولا يدخل في المجموع.
+    يعيد: [(آخر قيد، الصافي المحلي، صافي العملة أو None، الرصيد أو None، معدَّل؟)]، والرصيد الختامي.
+    """
+    reversed_docs = {(e.reference_type, e.reference_id) for e in entries
+                     if e.is_reversal and e.reference_type and e.reference_id}
+    groups = {}
+    for e in entries:
+        doc = (e.reference_type, e.reference_id)
+        groups.setdefault(doc + (e.entry_type,) if doc in reversed_docs else e.id, []).append(e)
+
+    rows, balance = [], opening
+    for group in sorted(groups.values(), key=lambda g: (g[-1].entry_date, g[-1].id)):
+        last = group[-1]
+        edited = (last.reference_type, last.reference_id) in reversed_docs
+        net = sum((e.amount for e in group), Decimal('0'))
+        hc_values = [e.hc_amount for e in group if e.hc_amount is not None]
+        hc_net = sum(hc_values, Decimal('0')) if hc_values else None
+        moved = hc_net if is_hc else net
+        if edited and not net and not moved:
+            continue
+        balance += moved or Decimal('0')
+        rows.append((last, net, hc_net, None if moved is None else balance, edited))
+    return rows, balance
+
+
 def _apply_supplier_ledger(tenant, supplier, amount, entry_type, reference_type, reference_id, date, notes='',
                            hc_amount=None, hc_currency='', hc_exchange_rate=None):
     if not supplier:
