@@ -47,7 +47,8 @@ def browser_paths():
         return [configured] if os.path.exists(configured) else []
     found = [shutil.which(name, path=SYSTEM_PATH) for name in (
         'google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser', 'microsoft-edge', 'msedge')]
-    for tail in (r'Microsoft\Edge\Application\msedge.exe', r'Google\Chrome\Application\chrome.exe'):   # نسخة ويندوز
+    # نسخة ويندوز: Chrome أولاً، لأن Edge لا ينتج الملف عند تشغيله من خدمة (يخرج بالكود 1002)
+    for tail in (r'Google\Chrome\Application\chrome.exe', r'Microsoft\Edge\Application\msedge.exe'):
         for root in ('PROGRAMFILES(X86)', 'PROGRAMFILES', 'LOCALAPPDATA'):
             candidate = os.path.join(os.environ.get(root, ''), tail)
             if os.environ.get(root) and os.path.exists(candidate):
@@ -242,12 +243,19 @@ def _wait_for_file(target, seconds):
         time.sleep(0.1)
 
 
+def _failure_message():
+    if os.name == 'nt' and not any(path.lower().endswith('chrome.exe') for path in browser_paths()):
+        return ('حفظ PDF يحتاج متصفح Google Chrome على الجهاز الرئيسي الذي يعمل عليه النظام. '
+                'ثبّته ثم أعد المحاولة، أو استخدم زر الطباعة')
+    return 'تعذر تجهيز الملف، يرجى المحاولة مرة أخرى'
+
+
 def html_to_pdf(html):
     """يعيد محتوى ملف PDF. يرفع PdfError إن تعذر."""
     attempts = _attempts()
     if not attempts:
         logger.error('PDF: no Chrome/Edge browser found on this machine')
-        raise PdfError('حفظ الملف غير متاح حالياً، يمكن استخدام زر الطباعة')
+        raise PdfError(_failure_message() if os.name == 'nt' else 'حفظ الملف غير متاح حالياً، يمكن استخدام زر الطباعة')
     page = self_contained(html)
     with _Slot():
         for browser, extra in attempts:
@@ -273,7 +281,7 @@ def html_to_pdf(html):
                         logger.warning('PDF: using %s', name)
                     return data
                 logger.error('PDF: no output (%s, exit %s): %s', name, code, errors[-500:].decode(errors='ignore'))
-    raise PdfError('تعذر تجهيز الملف، يرجى المحاولة مرة أخرى')
+    raise PdfError(_failure_message())
 
 
 def safe_filename(name):

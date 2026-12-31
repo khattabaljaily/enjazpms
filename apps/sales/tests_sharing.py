@@ -78,6 +78,14 @@ class WindowsBrowserTests(SimpleTestCase):
             pdf._working['option'] = pdf._attempts()[1]
             self.assertEqual(pdf._attempts()[0], pdf._working['option'])
 
+    def test_a_shop_computer_without_chrome_gets_a_clear_message(self):
+        with mock.patch.object(pdf.os, 'name', 'nt'), mock.patch.object(pdf, 'browser_paths') as paths:
+            paths.return_value = [r'C:\Edge\msedge.exe']
+            self.assertIn('Google Chrome', pdf._failure_message())
+            paths.return_value = [r'C:\Chrome\chrome.exe', r'C:\Edge\msedge.exe']
+            self.assertNotIn('Chrome', pdf._failure_message())
+        self.assertNotIn('Chrome', pdf._failure_message())
+
     @unittest.skipIf(os.name == 'nt', 'لينكس')
     def test_the_server_never_runs_without_the_sandbox(self):
         with mock.patch.object(pdf, 'browser_paths', return_value=['chrome', 'edge']):
