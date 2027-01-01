@@ -67,6 +67,7 @@
             </thead>
             <tbody>
                 {% for line in lines %}
+                {% if forloop.last %}</tbody><tbody class="print-end">{% endif %}
                 <tr>
                     <td class="col-sn">{{ forloop.counter }}</td>
                     <td class="col-product">{{ line.item.name }}</td>
@@ -76,11 +77,10 @@
                     <td class="col-tax">{{ line.tax_rate|money}}</td>
                     <td class="col-total">{{ line.line_total|money }}</td>
                 </tr>
+                {% empty %}</tbody><tbody class="print-end">
                 {% endfor %}
-            </tbody>
-        </table>
-    </section>
-
+                {# الإجماليات والتذييل مع آخر صنف في كتلة واحدة: لا تنقسم ولا تنفرد بورقة #}
+                <tr><td class="print-end-cell" colspan="7">
     <div class="print-summary">
         <div class="print-totals">
             <div class="print-total-row">
@@ -111,4 +111,8 @@
         </div>
         <div class="footer-thanks">شكراً لثقتكم بنا</div>
     </div>
+                </td></tr>
+            </tbody>
+        </table>
+    </section>
 </div>

@@ -2,7 +2,7 @@
 {% load static %}{% load humanize %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/sales.css' %}?v=3.2">
+<link rel="stylesheet" href="{% static 'css/sales.css' %}?v=3.4">
 <link rel="stylesheet" href="{% static 'css/inv_detail.css' %}?v=1.0">
 <link rel="stylesheet" href="{% static 'css/stocks.css' %}?v=1.0">
 <link rel="stylesheet" href="{% static 'css/print_invoice.css' %}?v=2.8">
@@ -277,6 +277,7 @@
             </thead>
             <tbody>
                 {% for ln in destruction.lines.all %}
+                {% if forloop.last %}</tbody><tbody class="print-end">{% endif %}
                 <tr>
                     <td class="col-sn">{{ forloop.counter }}</td>
                     <td class="col-product">{{ ln.item.name }}</td>
@@ -286,11 +287,10 @@
                     {% if can_view_cost %}<td class="col-price">{{ ln.unit_cost_snapshot|money }}</td>
                     <td class="col-total">{{ ln.line_value|money }}</td>{% endif %}
                 </tr>
+                {% empty %}</tbody><tbody class="print-end">
                 {% endfor %}
-            </tbody>
-        </table>
-    </section>
-
+                {# الإجماليات والتذييل مع آخر صنف في كتلة واحدة: لا تنقسم ولا تنفرد بورقة #}
+                <tr><td class="print-end-cell" colspan="{% if can_view_cost %}5{% else %}3{% endif %}">
     {% if can_view_cost %}
     <div class="print-summary">
         <div class="print-totals">
@@ -314,6 +314,10 @@
             <span class="print-info-value">&nbsp;</span>
         </div>
     </div>
+                </td></tr>
+            </tbody>
+        </table>
+    </section>
 </div>
 
 {% endblock %}

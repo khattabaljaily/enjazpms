@@ -739,7 +739,7 @@ select.cx-input {
   }
   
   .cx-panel {
-    break-inside: avoid;
+    break-inside: auto;   /* الجدول الطويل ينقسم ولا يُدفع كاملاً لصفحة جديدة */
     box-shadow: none;
     border: 1px solid var(--border-color);
   }

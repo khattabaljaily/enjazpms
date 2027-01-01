@@ -41,5 +41,7 @@ def print_css(tenant):
         # الجداول العريضة لا تسعها الورقة مكبّرة: سبعة أعمدة بحد أقصى 1.15، وثمانية فأكثر بالحجم العادي
         f'.rpt-kpi-grid{{zoom:{min(1, 1 / scale):.4f}}}'    # أرقام الملخص كبيرة أصلاً، والتكبير يخرجها من مربعاتها
         f'table:has(thead th:nth-child(7)){{zoom:{min(1, 1.15 / scale):.4f}}}'
+        # الإجماليات والتذييل داخل جدول المستند، فتستعيد الحجم المختار كاملاً
+        f'table:has(thead th:nth-child(7)) .print-end-cell>*{{zoom:{max(1, scale / 1.15):.4f}}}'
         f'table:has(thead th:nth-child(8)){{zoom:{min(1, 1 / scale):.4f}}}}}'
     )

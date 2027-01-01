@@ -324,7 +324,15 @@
   font-weight: 500;
 }
 
-.print-table tbody tr:hover td {
+.print-table tbody td.print-end-cell {
+  padding: 8px 12px 14px;
+  border: 0;
+  background: none;
+  text-align: inherit;
+  font-weight: inherit;
+}
+
+.print-table tbody tr:hover td:not(.print-end-cell) {
   background: #fafbfd;
 }
 
@@ -547,17 +555,47 @@
     color: #111827 !important;
   }
 
-  .print-table tbody tr {
-    page-break-inside: avoid;
-  }
-
+  /* تقسيم المستند على الصفحات: الجدول يبدأ في مكانه ويكمل في الصفحة التالية وعناوين أعمدته معه.
+     لا تُمنع القسمة عن .print-box كله: جدول لا تسعه بقية الصفحة ينتقل كاملاً ويترك الأولى شبه فارغة. */
   .print-box {
-    page-break-inside: avoid;
     border: 1px solid #edf0f5 !important;
   }
 
-  .print-summary {
-    page-break-inside: avoid;
+  .print-box.items-table {
+    overflow: visible !important;
+    border: 0 !important;   /* إطار مفتوح أسفل الورقة عند الانقسام يبدو كجدول ناقص */
+  }
+
+  .print-box.customer-box,
+  .print-table tbody tr,
+  .print-summary,
+  .print-footer,
+  .print-info-item {
+    break-inside: avoid;
+  }
+
+  .print-box-header,
+  .print-table thead {
+    break-after: avoid;
+  }
+
+  .print-table thead {
+    display: table-header-group;
+  }
+
+  /* فراغات أقل حول الإجماليات والتذييل: الفاتورة المتوسطة تكفيها ورقة واحدة */
+  .print-summary { margin-bottom: 8px; }
+  .print-footer { margin-top: 10px; padding-top: 10px; }
+
+  /* آخر صنف والإجماليات والتذييل كتلة واحدة (tbody.print-end في القالب).
+     break-before: avoid لا يكفي: المتصفح يتجاهله إذا كان الجدول بدأ في ورقة سابقة. */
+  .print-table tbody.print-end {
+    break-inside: avoid;
+  }
+
+  .print-table tbody td.print-end-cell {
+    padding: 0 !important;
+    border: 0 !important;
   }
 
   .color-danger, .text-danger, .text-warning,

@@ -76,6 +76,7 @@
             </thead>
             <tbody>
                 {% for line in lines %}
+                {% if forloop.last %}</tbody><tbody class="print-end">{% endif %}
                 <tr>
                     <td class="col-sn">{{ forloop.counter }}</td>
                     <td class="col-product">{{ line.item.name }}{% if line.batch_number or line.expiry_date or line.serial_number %}<div style="font-size:.75em;color:#555;">{% if line.batch_number %}دفعة: <bdi>{{ line.batch_number }}</bdi> {% endif %}{% if line.expiry_date %}صلاحية: {{ line.expiry_date|date:"Y-m-d" }} {% endif %}{% if line.serial_number %}S/N: <bdi>{{ line.serial_number }}</bdi>{% endif %}</div>{% endif %}</td>
@@ -84,11 +85,10 @@
                     <td class="col-tax">{{ line.tax_amount|money}}</td>
                     <td class="col-total">{{ line.line_total|money}}</td>
                 </tr>
+                {% empty %}</tbody><tbody class="print-end">
                 {% endfor %}
-            </tbody>
-        </table>
-    </section>
-
+                {# الإجماليات والتذييل مع آخر صنف في كتلة واحدة: لا تنقسم ولا تنفرد بورقة #}
+                <tr><td class="print-end-cell" colspan="6">
     <div class="print-summary">
         <div class="print-totals">
             <div class="print-total-row">
@@ -125,4 +125,8 @@
         </div>
         <div class="footer-thanks">شكراً لتعاملكم معنا</div>
     </div>
+                </td></tr>
+            </tbody>
+        </table>
+    </section>
 </div>
