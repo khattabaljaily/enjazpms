@@ -199,6 +199,10 @@ def ai_analyze_notification(request, pk):
     if not notif:
         return JsonResponse({'error': 'not found'}, status=404)
 
+    from apps.core.models import AI_PAUSED_MESSAGE
+    if tenant.ai_paused:   # قبل الذاكرة المؤقتة، ولا تُحفظ فيها: تعود الخدمة فور رفع الإيقاف
+        return JsonResponse({'analysis': AI_PAUSED_MESSAGE})
+
     # التحليل يعتمد على نطاق المستخدم (فرعه/مدير النشاط) فلا يُشارَك بين النطاقات.
     scope = 'owner' if request.user.is_tenant_admin else (request.user.branch_id or 0)
     cache_key = f'ai_notif_{pk}_{scope}'

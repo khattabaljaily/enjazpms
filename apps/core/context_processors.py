@@ -4,7 +4,7 @@ Context Processors - معالجات السياق
 """
 from django.utils import timezone
 from apps.core.branding import get_brand_name
-from apps.core.models import Settings, TenantCapabilities
+from apps.core.models import AI_PAUSED_MESSAGE, Settings, TenantCapabilities
 
 
 def tenant_context(request):
@@ -50,6 +50,7 @@ def tenant_context(request):
             context['store_pending_count'] = 0
 
         context['plan_allows_ai'] = tenant.plan_allows('ai_assistant')
+        context['ai_paused_message'] = AI_PAUSED_MESSAGE if tenant.ai_paused else ''
         context['plan_allows_store'] = tenant.plan_allows('store')
         context['plan_allows_smart_tips'] = tenant.plan_allows('smart_tips')
         context['plan_allows_agents'] = tenant.plan_allows('agents')

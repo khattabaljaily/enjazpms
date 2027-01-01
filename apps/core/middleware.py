@@ -6,7 +6,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.core.cache import cache
 from django.utils import timezone
-from apps.core.models import Tenant, current_branch_id
+from apps.core.models import Tenant, current_ai_paused, current_branch_id
 
 # الخروج من «دخول كمدير المشترك» متاح مهما كانت حالة المشترك (منتهٍ، معلّق، بانتظار الاعتماد، لم يقبل الاتفاقية)،
 # وإلا بقي المشرف العام عالقاً في حساب المشترك. الـ view نفسه لا يفعل شيئاً لمن لم يدخل بهذه الخاصية.
@@ -143,9 +143,11 @@ class TenantMiddleware:
 
         # عزل سجلات الفرع تلقائياً (راجع BranchScopedManager) طوال هذا الطلب.
         token = current_branch_id.set(getattr(request.branch, 'id', None))
+        ai_token = current_ai_paused.set(bool(getattr(request.tenant, 'ai_paused', False)))
         try:
             return self.get_response(request)
         finally:
+            current_ai_paused.reset(ai_token)
             current_branch_id.reset(token)
 
 

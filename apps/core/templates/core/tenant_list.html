@@ -259,6 +259,16 @@
                             </label>
                         </div>
                         <div class="col-md-4">
+                            <label class="cx-toggle-card" for="id_ai_paused">
+                                <div class="cx-toggle-info">
+                                    <span class="cx-toggle-title">{{ form.ai_paused.label }}</span>
+                                    <span class="cx-toggle-desc">إيقاف مؤقت، وبقية النظام تعمل</span>
+                                </div>
+                                {{ form.ai_paused }}
+                                <div class="cx-toggle-switch"></div>
+                            </label>
+                        </div>
+                        <div class="col-md-4">
                             <label class="cx-toggle-card" for="id_tax_enabled">
                                 <div class="cx-toggle-info">
                                     <span class="cx-toggle-title">تفعيل الضريبة</span>
@@ -515,6 +525,28 @@
     </div>
 </div>
 
+<!-- ══════════════════════════ AI PAUSE MODAL ══════════════════════════ -->
+<div class="modal fade" id="aiPauseTenantModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered cx-confirm-dialog">
+        <div class="modal-content cx-confirm-modal">
+            <div class="cx-confirm-body">
+                <div class="cx-confirm-icon">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <h5 class="cx-confirm-title" id="aiPauseModalTitle"></h5>
+                <p class="cx-confirm-desc">
+                    <strong id="aiPauseTenantName"></strong>
+                    <br><span id="aiPauseModalDesc"></span>
+                </p>
+            </div>
+            <div class="cx-confirm-footer">
+                <button type="button" class="cx-btn-ghost" data-bs-dismiss="modal">إلغاء</button>
+                <button type="button" class="cx-btn-warning" id="confirmAiPauseBtn"></button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- ══════════════════════════ APPROVE MODAL ══════════════════════════ -->
 <div class="modal fade" id="approveTenantModal" tabindex="-1" aria-hidden="true" dir="rtl">
     <div class="modal-dialog modal-dialog-centered cx-confirm-dialog">
@@ -667,6 +699,7 @@
     const urlUpdate   = "{% url 'core:tenant_update_api' 0 %}";
     const urlDelete   = "{% url 'core:tenant_delete_api' 0 %}";
     const urlSuspend  = "{% url 'core:tenant_suspend_api' 0 %}";
+    const urlAiPause  = "{% url 'core:tenant_ai_pause_api' 0 %}";
     const urlApprove  = "{% url 'core:tenant_approve_api' 0 %}";
     const urlRenew    = "{% url 'core:tenant_renew_api' 0 %}";
     const urlLoginAs  = "{% url 'accounts:login_as_tenant_api' 0 %}";
@@ -711,7 +744,7 @@
     $('#id_subscription_plan').on('change', applyPlanLimitsToForm);
 
     /* ── Append modals to body to avoid stacking context issues ── */
-    ['tenantModal','viewTenantModal','suspendTenantModal','approveTenantModal','renewTenantModal','deleteTenantModal','loginAsTenantModal'].forEach(function(id) {
+    ['tenantModal','viewTenantModal','suspendTenantModal','aiPauseTenantModal','approveTenantModal','renewTenantModal','deleteTenantModal','loginAsTenantModal'].forEach(function(id) {
         const el = document.getElementById(id);
         if (el && el.parentElement !== document.body) document.body.appendChild(el);
     });
@@ -719,6 +752,7 @@
     const tenantModal  = new bootstrap.Modal(document.getElementById('tenantModal'));
     const viewModal    = new bootstrap.Modal(document.getElementById('viewTenantModal'));
     const suspendModal = new bootstrap.Modal(document.getElementById('suspendTenantModal'));
+    const aiPauseModal = new bootstrap.Modal(document.getElementById('aiPauseTenantModal'));
     const approveModal = new bootstrap.Modal(document.getElementById('approveTenantModal'));
     const deleteModal  = new bootstrap.Modal(document.getElementById('deleteTenantModal'));
     const renewModal   = new bootstrap.Modal(document.getElementById('renewTenantModal'));
@@ -751,7 +785,8 @@
                 : (r.is_active
                     ? '<span class="cxr-status cxr-status--on"><span class="cxr-status-dot"></span>نشط</span>'
                     : '<span class="cxr-status cxr-status--off"><span class="cxr-status-dot"></span>معلق</span>');
-            const demoBadge  = r.is_demo ? '<span class="tnr-badge tnr-badge--demo">تجريبي</span>' : '';
+            const demoBadge  = (r.is_demo ? '<span class="tnr-badge tnr-badge--demo">تجريبي</span>' : '')
+                + (r.ai_paused ? ' <span class="tnr-badge tnr-badge--demo" style="display:inline-block;white-space:nowrap">الذكاء الاصطناعي موقوف</span>' : '');
             const suspIcon   = r.is_active ? 'fa-pause' : 'fa-play';
             const suspTitle  = r.is_active ? 'تعليق' : 'تفعيل';
             const approveBtn = !r.is_approved
@@ -780,6 +815,7 @@
                         <button class="cxr-act cxr-act--view js-view-tenant"    data-id="${r.id}" title="عرض"><i class="fas fa-eye"></i></button>
                         <button class="cxr-act js-edit-tenant"                   data-id="${r.id}" title="تعديل"><i class="fas fa-pen-to-square"></i></button>
                         <button class="cxr-act cxr-act--warn js-suspend-tenant" data-id="${r.id}" data-name="${r.name}" data-active="${r.is_active}" title="${suspTitle}"><i class="fas ${suspIcon}"></i></button>
+                        <button class="cxr-act cxr-act--warn js-ai-pause-tenant" data-id="${r.id}" data-name="${r.name}" data-paused="${r.ai_paused ? 1 : 0}" title="${r.ai_paused ? 'إعادة خدمات الذكاء الاصطناعي' : 'إيقاف خدمات الذكاء الاصطناعي'}"${r.ai_paused ? ' style="color:#dc2626"' : ''}><i class="fas fa-robot"></i></button>
                         <button class="cxr-act cxr-act--renew js-renew-tenant" data-id="${r.id}" data-name="${r.name}" data-plan="${r.subscription_plan_key||''}" title="تجديد الاشتراك"><i class="fas fa-rotate-right"></i></button>
                         ${storeBtn}
                         <button class="cxr-act cxr-act--del js-delete-tenant"   data-id="${r.id}" data-name="${r.name}" title="حذف"><i class="fas fa-trash"></i></button>
@@ -820,7 +856,8 @@
             {
                 data: null,
                 render: function (_, __, r) {
-                    const demoBadge = r.is_demo ? '<span class="tnr-badge tnr-badge--demo">تجريبي</span>' : '';
+                    const demoBadge = (r.is_demo ? '<span class="tnr-badge tnr-badge--demo">تجريبي</span>' : '')
+                + (r.ai_paused ? ' <span class="tnr-badge tnr-badge--demo" style="display:inline-block;white-space:nowrap">الذكاء الاصطناعي موقوف</span>' : '');
                     return `<div class="tnr-tenant-cell">
                         <div class="tnr-tenant-info">
                             <span class="tnr-name">${r.name} ${demoBadge}</span>
@@ -868,6 +905,7 @@
                         <button class="cxr-act cxr-act--view js-view-tenant"    data-id="${r.id}" title="عرض"><i class="fas fa-eye"></i></button>
                         <button class="cxr-act js-edit-tenant"                   data-id="${r.id}" title="تعديل"><i class="fas fa-pen-to-square"></i></button>
                         <button class="cxr-act cxr-act--warn js-suspend-tenant" data-id="${r.id}" data-name="${r.name}" data-active="${r.is_active}" title="${suspendLabel}"><i class="fas ${suspendIcon}"></i></button>
+                        <button class="cxr-act cxr-act--warn js-ai-pause-tenant" data-id="${r.id}" data-name="${r.name}" data-paused="${r.ai_paused ? 1 : 0}" title="${r.ai_paused ? 'إعادة خدمات الذكاء الاصطناعي' : 'إيقاف خدمات الذكاء الاصطناعي'}"${r.ai_paused ? ' style="color:#dc2626"' : ''}><i class="fas fa-robot"></i></button>
                         <button class="cxr-act cxr-act--renew js-renew-tenant" data-id="${r.id}" data-name="${r.name}" data-plan="${r.subscription_plan_key||''}" title="تجديد الاشتراك"><i class="fas fa-rotate-right"></i></button>
                         ${storeBtn}
                         <button class="cxr-act cxr-act--del js-delete-tenant"   data-id="${r.id}" data-name="${r.name}" title="حذف"><i class="fas fa-trash"></i></button>
@@ -925,6 +963,7 @@
         $idInput.val('');
         $('#id_is_active').prop('checked', true);
         $('#id_is_demo').prop('checked', false);
+        $('#id_ai_paused').prop('checked', false);
         $('#id_tax_enabled').prop('checked', false);
         $('#id_hard_currency_mode').prop('checked', false);
         toggleHcAdminFields(false);
@@ -994,6 +1033,7 @@
                 if (window._setCurrencyDisplay) window._setCurrencyDisplay(d.currency || '');
                 $('#id_is_active').prop('checked', !!d.is_active);
                 $('#id_is_demo').prop('checked', !!d.is_demo);
+                $('#id_ai_paused').prop('checked', !!d.ai_paused);
                 $('#id_tax_enabled').prop('checked', !!d.tax_enabled);
                 $('#id_hard_currency_mode').prop('checked', !!d.hard_currency_mode);
                 $('#id_hard_currency').val(d.hard_currency || 'USD');
@@ -1149,6 +1189,35 @@
                     return;
                 }
                 Enjaz.toast(resp.message || 'تعذرت العملية', 'error');
+            },
+            error: function (xhr) { Enjaz.toast(_xhrMsg(xhr, 'تعذرت العملية'), 'error'); }
+        });
+    });
+
+    /* ── إيقاف / إعادة خدمات الذكاء الاصطناعي ── */
+    let aiPauseTarget = null;
+    $(document).on('click', '.js-ai-pause-tenant', function () {
+        const pause = Number($(this).data('paused')) !== 1;
+        aiPauseTarget = { id: $(this).data('id'), paused: pause ? 1 : 0 };
+        $('#aiPauseTenantName').text($(this).data('name'));
+        $('#aiPauseModalTitle').text(pause ? 'إيقاف خدمات الذكاء الاصطناعي؟' : 'إعادة خدمات الذكاء الاصطناعي؟');
+        $('#aiPauseModalDesc').text(pause
+            ? 'يتوقف المساعد الذكي والنصائح والرؤى وتحليل الإشعارات ومطابقة الاستيراد، وبقية النظام تعمل كالمعتاد.'
+            : 'تعود كل خدمات الذكاء الاصطناعي المتاحة في باقته فوراً.');
+        $('#confirmAiPauseBtn').text(pause ? 'إيقاف' : 'إعادة')
+            .toggleClass('cx-btn-warning', pause).toggleClass('cx-btn-success', !pause);
+        aiPauseModal.show();
+    });
+    $('#confirmAiPauseBtn').on('click', function () {
+        if (!aiPauseTarget) return;
+        $.ajax({
+            url: apiUrl(urlAiPause, aiPauseTarget.id), method: 'POST',
+            data: { paused: aiPauseTarget.paused },
+            headers: { 'X-CSRFToken': getCookie('csrftoken') },
+            success: function (resp) {
+                aiPauseModal.hide();
+                dt.ajax.reload(null, false);
+                Enjaz.toast(resp.message, 'success');
             },
             error: function (xhr) { Enjaz.toast(_xhrMsg(xhr, 'تعذرت العملية'), 'error'); }
         });

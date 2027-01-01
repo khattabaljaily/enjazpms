@@ -61,6 +61,12 @@ class TenantManager(models.Manager):
 # المهام الخلفية، الاختبارات المباشرة) يبقى None فلا فلترة.
 current_branch_id = ContextVar('current_branch_id', default=None)
 
+# هل خدمات الذكاء الاصطناعي موقوفة لمشترك الطلب الحالي (يضبطه TenantMiddleware). تقرؤه نقطة الاتصال
+# بالمزوّد نفسها (apps/ai/services.py) فيشمل الإيقاف كل استدعاء: المساعد والنصائح والاستيراد والإشعارات.
+current_ai_paused = ContextVar('current_ai_paused', default=False)
+# رسالة واحدة لكل المستخدمين، بلا ذكر السبب (قرار المالك)
+AI_PAUSED_MESSAGE = 'لا يمكنك استخدام الذكاء الاصطناعي في الوقت الحالي. للاستفسار يرجى التواصل مع الدعم الفني.'
+
 
 class BranchScopedQuerySet(TenantQuerySet):
     def for_branch(self, branch, strict=True):
@@ -191,6 +197,8 @@ class Tenant(models.Model):
     subscription_expires = models.DateField('نهاية الاشتراك', null=True, blank=True)
     is_active = models.BooleanField('نشط', default=True)
     is_demo = models.BooleanField('حساب تجريبي', default=False)
+    # إيقاف مؤقت بقرار إدارة المنصة، مستقل عن الباقة: بقية النظام تعمل كالمعتاد.
+    ai_paused = models.BooleanField('إيقاف خدمات الذكاء الاصطناعي', default=False)
     is_approved = models.BooleanField('معتمد', default=True)
     approved_at = models.DateTimeField('تاريخ الاعتماد', null=True, blank=True)
     

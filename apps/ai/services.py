@@ -16,6 +16,7 @@ from datetime import timedelta
 from django.db.models import Sum, Count, Q, F
 
 from apps.core.constants import CURRENCY_AR
+from apps.core.models import AI_PAUSED_MESSAGE, current_ai_paused
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,8 @@ def _post_deepseek(payload: dict, timeout: float = 60, attempts: int = 2):
     يرجع (message_dict, None) عند النجاح أو (None, رسالة_خطأ_للمستخدم).
     attempts=1 لاستدعاءات داخل طلب مستخدم لها ميزانية وقت محدودة (مثل معاينة الاستيراد).
     """
+    if current_ai_paused.get():
+        return None, AI_PAUSED_MESSAGE
     api_key = settings.DEEPSEEK_API_KEY
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
 
@@ -80,6 +83,8 @@ def _call_deepseek(messages: list, max_tokens: int = 600, tools: list | None = N
     مع tools/tool_runner: حلقة function calling — ينفّذ المساعد استعلامات على
     بيانات النشاط (tool_runner(name, arguments_json) -> نص) ثم يكتب الجواب.
     """
+    if current_ai_paused.get():
+        return AI_PAUSED_MESSAGE
     api_key = settings.DEEPSEEK_API_KEY
     if not api_key:
         return "مفتاح API غير مُعيَّن. يرجى إضافة DEEPSEEK_API_KEY في secrets.json."
@@ -908,7 +913,7 @@ def match_category_name(written_name: str, existing_names: list) -> str | None:
         return None
 
     api_key = settings.DEEPSEEK_API_KEY
-    if not api_key:
+    if not api_key or current_ai_paused.get():
         return None
 
     names_text = "، ".join(f'"{n}"' for n in existing_names[:60])
@@ -957,7 +962,7 @@ def smart_map_headers(actual_headers: list, field_schema: list) -> dict:
         return {}
 
     api_key = settings.DEEPSEEK_API_KEY
-    if not api_key:
+    if not api_key or current_ai_paused.get():
         return {}
 
     schema_lines = "\n".join(
@@ -1294,7 +1299,7 @@ def extract_drug_rows_batch(rows: list, batch_size: int = 20) -> list:
         return []
 
     api_key = settings.DEEPSEEK_API_KEY
-    if not api_key:
+    if not api_key or current_ai_paused.get():
         return [{} for _ in rows]
 
     results: list = []
@@ -1372,7 +1377,7 @@ def match_drug_to_master(candidate: dict, candidate_master_names: list) -> str |
         return None
 
     api_key = settings.DEEPSEEK_API_KEY
-    if not api_key:
+    if not api_key or current_ai_paused.get():
         return None
 
     label = candidate.get('generic_name') or candidate.get('name') or ''

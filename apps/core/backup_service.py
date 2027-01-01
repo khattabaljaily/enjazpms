@@ -38,7 +38,7 @@ KEEP_ON_RESTORE_TABLES = {'activity_logs'}
 # الحالية عند الاسترجاع؛ أما بيانات المشترك نفسه (الاسم، العملة، الشعار...) فتعود من النسخة.
 PLATFORM_CONTROLLED_TENANT_FIELDS = (
     'subscription_plan', 'subscription_start', 'subscription_expires',
-    'is_active', 'is_demo', 'is_approved', 'approved_at',
+    'is_active', 'is_demo', 'ai_paused', 'is_approved', 'approved_at',
     'version_type', 'max_branches', 'max_stocks', 'max_users',
     'purchasing_mode', 'purchasing_mode_locked',
     'terms_accepted_at', 'terms_version',

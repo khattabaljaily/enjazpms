@@ -94,6 +94,9 @@
         <i class="fas fa-lightbulb ai-adv-icon" aria-hidden="true"></i>
         <span class="ai-adv-tab-text">نصائح ذكية</span>
     </div>
+    {% if ai_paused_message %}
+    <div class="ai-advices" role="status"><div class="ai-adv-content"><div class="ai-adv-text">{{ ai_paused_message }}</div></div></div>
+    {% else %}
     <div id="aiAdvicesWidget" class="ai-advices" role="status" aria-live="polite">
         <button class="ai-adv-btn" id="aiPrev" aria-label="السابق">‹</button>
         <div class="ai-adv-content">
@@ -101,6 +104,7 @@
         </div>
         <button class="ai-adv-btn" id="aiNext" aria-label="التالي">›</button>
     </div>
+    {% endif %}
 </div>
 <div id="aiAdviceModal" class="ai-adv-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="aiAdviceModalTitle">
     <div class="ai-adv-modal-dialog" role="document">
@@ -905,7 +909,7 @@
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 })();
 </script>
-<script src="{% static 'js/ai_advices.js' %}"></script>
+{% if not ai_paused_message %}<script src="{% static 'js/ai_advices.js' %}"></script>{% endif %}
 {% endif %}
 <script>
 (function () {

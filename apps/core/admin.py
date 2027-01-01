@@ -34,7 +34,7 @@ class TenantAdmin(admin.ModelAdmin):
             'fields': ('email', 'phone', 'address', 'city', 'country')
         }),
         ('الاشتراك', {
-            'fields': ('subscription_plan', 'subscription_start', 'subscription_expires', 'is_active', 'is_demo', 'is_approved', 'approved_at')
+            'fields': ('subscription_plan', 'subscription_start', 'subscription_expires', 'is_active', 'is_demo', 'ai_paused', 'is_approved', 'approved_at')
         }),
         ('إعدادات النظام', {
             'fields': ('version_type', 'max_branches', 'max_stocks', 'max_users')

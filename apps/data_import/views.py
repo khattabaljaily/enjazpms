@@ -250,6 +250,9 @@ def product_suggest_categories(request):
     names += [str(n) for n in (payload.get('extra_categories') or []) if n][:100]
     if not items or not names:
         return JsonResponse({'success': True, 'suggestions': {}})
+    from apps.core.models import AI_PAUSED_MESSAGE
+    if tenant.ai_paused:
+        return JsonResponse({'success': False, 'message': AI_PAUSED_MESSAGE})
     from apps.ai.services import suggest_product_categories
     suggestions = suggest_product_categories([{'key': i.get('row'), 'name': i['name']} for i in items], names)
     if not suggestions:

@@ -25,7 +25,7 @@ class TenantForm(forms.ModelForm):
             'address', 'subscription_plan', 'subscription_start',
             'subscription_expires', 'version_type', 'max_users',
             'max_stocks', 'max_branches', 'timezone', 'currency',
-            'is_active', 'is_demo',
+            'is_active', 'is_demo', 'ai_paused',
             'hard_currency_mode', 'hard_currency', 'exchange_rate', 'purchasing_mode',
         ]
         widgets = {
@@ -45,6 +45,7 @@ class TenantForm(forms.ModelForm):
             'currency': forms.HiddenInput(),
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'is_demo': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'ai_paused': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'hard_currency_mode': forms.CheckboxInput(attrs={'class': 'form-check-input', 'id': 'id_hard_currency_mode'}),
             'hard_currency': forms.Select(attrs={'class': 'form-select'}, choices=[
                 ('USD', 'دولار أمريكي (USD)'),

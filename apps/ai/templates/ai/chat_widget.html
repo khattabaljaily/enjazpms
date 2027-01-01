@@ -516,7 +516,7 @@
         setBusy(true);
         $.get({ url: '{% url "ai:insights" %}', global: false })
             .done(data => appendMsg('assistant', data.insights))
-            .fail(() => appendMsg('assistant', 'تعذّر تحميل الرؤى اليومية.'))
+            .fail(xhr => appendMsg('assistant', pausedMessage(xhr) || 'تعذّر تحميل الرؤى اليومية.'))
             .always(() => setBusy(false));
     });
 
@@ -548,7 +548,9 @@
         })
         .fail((xhr) => {
             let msg;
-            if (xhr.status === 403) {
+            if (pausedMessage(xhr)) {
+                msg = pausedMessage(xhr);
+            } else if (xhr.status === 403) {
                 msg = '🔒 ليس لديك صلاحية لاستخدام المساعد الذكي. تواصل مع مدير النظام لتفعيل هذه الميزة.';
             } else {
                 msg = 'حدث خطأ في الاتصال، يرجى المحاولة مرة أخرى.';
@@ -560,6 +562,12 @@
             appendMsg('assistant', msg);
         })
         .always(() => setBusy(false));
+    }
+
+    // رسالة الإيقاف المؤقت من الخادم (تختلف عن رفض الصلاحية، وكلاهما 403)
+    function pausedMessage(xhr) {
+        const d = xhr.responseJSON;
+        return d && d.code === 'ai_paused' ? d.error : '';
     }
 
     function appendMsg(role, text) {

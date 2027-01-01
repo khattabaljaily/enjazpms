@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST, require_GET
 from django.contrib.auth.decorators import login_required
 from apps.accounts.decorators import require_permission
 from apps.accounts.activity_service import log_activity
+from apps.core.models import AI_PAUSED_MESSAGE
 
 from .services import chat, generate_daily_insights, _is_enterprise_owner
 
@@ -17,6 +18,10 @@ logger = logging.getLogger(__name__)
 
 def _plan_allows_ai(tenant) -> bool:
     return tenant is not None and tenant.plan_allows('ai_assistant')
+
+
+def _ai_paused_response():
+    return JsonResponse({"error": AI_PAUSED_MESSAGE, "code": "ai_paused"}, status=403)
 
 
 
@@ -33,6 +38,8 @@ def chat_api(request):
     tenant = getattr(request, 'tenant', None)
     if not _plan_allows_ai(tenant):
         return JsonResponse({"error": "المساعد الذكي متاح للباقة الاحترافية فما فوق"}, status=403)
+    if tenant.ai_paused:
+        return _ai_paused_response()
 
     try:
         body = json.loads(request.body)
@@ -83,6 +90,8 @@ def insights_api(request):
     tenant = getattr(request, 'tenant', None)
     if not _plan_allows_ai(tenant):
         return JsonResponse({"error": "الرؤى الذكية متاحة للباقة الاحترافية فما فوق"}, status=403)
+    if tenant.ai_paused:
+        return _ai_paused_response()
 
     insights = generate_daily_insights(tenant, request.user)
     log_activity(request, 'عرض الرؤى الذكية اليومية', '', 'other')
@@ -96,6 +105,8 @@ def advices_api(request):
     tenant = getattr(request, 'tenant', None)
     if not _plan_allows_ai(tenant):
         return JsonResponse({"error": "النصائح الذكية متاحة للباقة الاحترافية فما فوق"}, status=403)
+    if tenant.ai_paused:
+        return _ai_paused_response()
 
     try:
         raw = generate_daily_insights(tenant, request.user)

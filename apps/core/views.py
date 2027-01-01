@@ -2107,6 +2107,7 @@ def tenant_table_api(request):
                 'is_active': t.is_active,
                 'is_approved': t.is_approved,
                 'is_demo': getattr(t, 'is_demo', False),
+                'ai_paused': t.ai_paused,
                 'subscription_expires': t.subscription_expires.strftime('%Y-%m-%d') if t.subscription_expires else None,
                 'exp_label': exp_label,
                 'exp_status': exp_status,
@@ -2295,6 +2296,7 @@ def tenant_detail_api(request, pk):
             'currency': tenant.currency or '',
             'is_active': tenant.is_active,
             'is_demo': tenant.is_demo,
+            'ai_paused': tenant.ai_paused,
             'days_until_expiry': days,
             'is_subscription_valid': is_valid,
             'user_count': user_count,
@@ -2542,6 +2544,25 @@ def tenant_suspend_api(request, pk):
     tenant.save(update_fields=['is_active', 'updated_at'])
     action = 'تم تفعيل' if tenant.is_active else 'تم تعليق'
     return JsonResponse({'success': True, 'message': f'{action} المشترك "{tenant.name}" بنجاح', 'is_active': tenant.is_active})
+
+
+@login_required
+def tenant_ai_pause_api(request, pk):
+    """API: إيقاف / إعادة كل خدمات الذكاء الاصطناعي لمشترك. الحالة المطلوبة تُرسل صراحةً (paused=1|0) فلا يعكسها ضغط مكرر."""
+    err = _superuser_required(request, 'manage_tenants')
+    if err:
+        return err
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+    if request.POST.get('paused') not in ('0', '1'):
+        return JsonResponse({'success': False, 'message': 'طلب غير صالح'}, status=400)
+
+    tenant = get_object_or_404(Tenant, pk=pk)
+    tenant.ai_paused = request.POST['paused'] == '1'
+    tenant.save(update_fields=['ai_paused', 'updated_at'])
+    action = 'أُوقفت' if tenant.ai_paused else 'أُعيدت'
+    return JsonResponse({'success': True, 'ai_paused': tenant.ai_paused,
+                         'message': f'{action} خدمات الذكاء الاصطناعي للمشترك "{tenant.name}"'})
 
 
 @login_required

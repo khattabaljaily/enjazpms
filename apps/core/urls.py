@@ -43,6 +43,7 @@ urlpatterns = [
     path('tenants/api/<int:pk>/update/', views.tenant_update_api, name='tenant_update_api'),
     path('tenants/api/<int:pk>/delete/', views.tenant_delete_api, name='tenant_delete_api'),
     path('tenants/api/<int:pk>/suspend/', views.tenant_suspend_api, name='tenant_suspend_api'),
+    path('tenants/api/<int:pk>/ai-pause/', views.tenant_ai_pause_api, name='tenant_ai_pause_api'),
     path('tenants/api/<int:pk>/approve/', views.tenant_approve_api, name='tenant_approve_api'),
     path('tenants/api/<int:pk>/renew/', views.tenant_renew_api, name='tenant_renew_api'),
 
