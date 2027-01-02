@@ -11,6 +11,7 @@
 
 from apps.core.utils import BranchLabelMixin
 from decimal import Decimal
+from django.core.paginator import Paginator
 from django.db.models import Sum, Count, F, Q
 from django.utils import timezone
 
@@ -232,8 +233,13 @@ class StocksReportGenerator(BranchLabelMixin):
             'data': sorted(data, key=lambda x: x['total_quantity'], reverse=True)
         }
 
-    def get_item_movement_report(self, item_id=None, stock_id=None):
-        """حركة الأصناف خلال فترة زمنية"""
+    MOVEMENT_PAGE = 100
+
+    def get_item_movement_report(self, item_id=None, stock_id=None, page=None):
+        """
+        حركة الأصناف خلال فترة زمنية. page=رقم يعيد صفحة واحدة من الأسطر (الإجماليات لكل الفترة دائماً)،
+        وpage=None كل الأسطر (التصدير وPDF): آلاف الأسطر دفعة واحدة كانت تجمّد المتصفح (عميل 2027-01-02).
+        """
         movements = self._scoped(StockMovement.objects.filter(
             tenant=self.tenant,
             movement_date__gte=self.start_date,
@@ -248,36 +254,33 @@ class StocksReportGenerator(BranchLabelMixin):
         import re as _re
         _ref_pattern = _re.compile(r'\b([A-Z]{2,6}-\d{3,7})\b')
 
-        # Opening quantity: balance_after of last movement before start_date
+        totals = movements.order_by().aggregate(
+            count=Count('id'),
+            total_in=Sum('quantity', filter=Q(direction='in')),
+            total_out=Sum('quantity', filter=Q(direction='out')),
+        )
+        total_in, total_out = float(totals['total_in'] or 0), float(totals['total_out'] or 0)
+
+        # رصيد أول المدة = الكمية الحالية ناقص كل ما تحرك منذ بدايتها، لكل المخازن المختارة معاً
         opening_qty = None
         if item_id:
-            pre_qs = self._scoped(StockMovement.objects.filter(
-                tenant=self.tenant,
-                item_id=item_id,
-                movement_date__lt=self.start_date,
-            ), 'stock__branch')
+            current = self._scoped(StockQuantity.objects.filter(tenant=self.tenant, item_id=item_id), 'stock__branch')
+            since = self._scoped(StockMovement.objects.filter(
+                tenant=self.tenant, item_id=item_id, movement_date__gte=self.start_date), 'stock__branch')
             if stock_id:
-                pre_qs = pre_qs.filter(stock_id=stock_id)
-            pre_mv = pre_qs.order_by('movement_date', 'id').last()
-            if pre_mv:
-                opening_qty = float(pre_mv.balance_after)
-            else:
-                from apps.stocks.models import StockQuantity
-                sq_qs = self._scoped(
-                    StockQuantity.objects.filter(tenant=self.tenant, item_id=item_id), 'stock__branch',
-                )
-                if stock_id:
-                    sq_qs = sq_qs.filter(stock_id=stock_id)
-                opening_qty = float(sq_qs.aggregate(s=Sum('opening_quantity'))['s'] or 0)
+                current, since = current.filter(stock_id=stock_id), since.filter(stock_id=stock_id)
+            moved = since.aggregate(i=Sum('quantity', filter=Q(direction='in')), o=Sum('quantity', filter=Q(direction='out')))
+            opening_qty = float((current.aggregate(s=Sum('quantity'))['s'] or 0) - (moved['i'] or 0) + (moved['o'] or 0))
+
+        pager = None
+        if page is not None:
+            pager = Paginator(movements, self.MOVEMENT_PAGE, orphans=10).get_page(page)
+            movements = pager.object_list
 
         data = []
-        total_in = 0
-        total_out = 0
         for m in movements:
             qty_in = float(m.quantity) if m.direction == 'in' else 0
             qty_out = float(m.quantity) if m.direction == 'out' else 0
-            total_in += qty_in
-            total_out += qty_out
             data.append({
                 'movement_date': m.movement_date,
                 'item_name': m.item.name,
@@ -293,6 +296,7 @@ class StocksReportGenerator(BranchLabelMixin):
                 'notes': m.notes,
                 'source_ref': (_ref_pattern.search(m.notes or '').group(1) if _ref_pattern.search(m.notes or '') else ''),
                 'is_reversal': m.is_reversal,
+                'reversal_label': m.reversal_label,
             })
 
         # Build item/stock filter options
@@ -303,12 +307,14 @@ class StocksReportGenerator(BranchLabelMixin):
             'period': {'start': self.start_date, 'end': self.end_date},
             'summary': {
                 'opening_qty': format_number(opening_qty, 2) if opening_qty is not None else None,
-                'movement_count': format_number(len(data), 0),
+                'movement_count': format_number(totals['count'], 0),
                 'total_in': format_number(total_in, 2),
                 'total_out': format_number(total_out, 2),
                 'net': format_number(total_in - total_out, 2),
+                'closing_qty': format_number(opening_qty + total_in - total_out, 2) if opening_qty is not None else None,
             },
             'data': data,
+            'pager': pager,
             'items': items,
             'stocks': stocks,
         }

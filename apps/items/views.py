@@ -827,6 +827,7 @@ def item_transactions_api(request, pk):
             'reference_type': m.reference_type or '—',
             'notes': m.notes or '—',
             'is_reversal': m.is_reversal,
+            'reversal_label': m.reversal_label,
         }
         for m in movements
     ]

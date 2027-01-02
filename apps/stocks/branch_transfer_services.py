@@ -19,6 +19,7 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
+from apps.core.locking import lock_status
 from apps.sales.batch_allocation import is_batch_tracked
 from apps.sales.models import StockMovement
 
@@ -243,6 +244,7 @@ def cancel_branch_transfer(transfer, user=None):
     """إلغاء مسودة، أو تحويل في الطريق (فتعود كميته ودفعاته لمخزن الفرع المحوِّل)."""
     transfer = _lock(transfer, 'draft', 'in_transit')
     tenant = transfer.tenant
+    lock_status(transfer)
     if transfer.status == 'in_transit':
         for line in transfer.lines.select_related('item'):
             if getattr(line.item, 'item_type', None) == 'service':

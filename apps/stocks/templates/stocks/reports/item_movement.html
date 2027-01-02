@@ -20,6 +20,12 @@
 }
 .cx-searchable-option:hover { background: var(--surface-alt, #f3f4f6); }
 .cx-searchable-no-results { padding: .75rem 1rem; font-size: .8rem; color: var(--text-muted, #9ca3af); }
+.rpt-pager { display: flex; align-items: center; justify-content: center; gap: 1rem; padding: 1rem .75rem .25rem; font-size: .9rem; color: var(--text-primary, #111827); }
+.rpt-pager-btn { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: 0 1rem; border: 1px solid var(--border-light, #e5e7eb); border-radius: 10px;
+  color: var(--text-primary, #111827); text-decoration: none; font-weight: 600; }
+.rpt-pager-btn:hover { background: var(--surface-alt, #f3f4f6); color: var(--text-primary, #111827); }
+.rpt-pager-note { text-align: center; font-size: .8rem; color: var(--text-secondary, #6b7280); margin: 0; padding: .25rem .75rem 1rem; }
+@media print { .rpt-pager-btn { display: none; } }
 </style>
 {% endblock %}
 
@@ -105,8 +111,8 @@
         </div>
         <div class="rpt-kpi-card rpt-kpi--teal">
             <div class="rpt-kpi-icon"><i class="fas fa-balance-scale"></i></div>
-            <div class="rpt-kpi-value">{{ report.summary.net }}</div>
-            <div class="rpt-kpi-label">الصافي</div>
+            <div class="rpt-kpi-value">{{ report.summary.closing_qty|default:report.summary.net }}</div>
+            <div class="rpt-kpi-label">{% if report.summary.closing_qty %}رصيد آخر المدة{% else %}الصافي{% endif %}</div>
         </div>
     </div>
 
@@ -149,7 +155,7 @@
                                 <span class="badge" style="background:{% if row.direction == 'in' %}rgba(17,153,142,.12){% else %}rgba(239,68,68,.12){% endif %}; color:{% if row.direction == 'in' %}#11998e{% else %}#ef4444{% endif %}; font-size:.72rem; border-radius:6px; padding:.2rem .5rem;">
                                     {% if row.direction == 'in' %}دخول{% else %}خروج{% endif %}
                                 </span>
-                                {% if row.is_reversal %}<span class="badge ms-1" style="background:rgba(100,116,139,.12);color:#64748b;font-size:.68rem;border-radius:6px;padding:.2rem .4rem;">↺ إلغاء</span>{% endif %}
+                                {% if row.is_reversal %}<span class="badge ms-1" style="background:rgba(100,116,139,.12);color:#64748b;font-size:.68rem;border-radius:6px;padding:.2rem .4rem;">↺ {{ row.reversal_label }}</span>{% endif %}
                             </td>
                             <td class="text-center fw-bold" style="color:#11998e;">{% if row.direction == 'in' %}{{ row.quantity_in }}{% else %}—{% endif %}</td>
                             <td class="text-center fw-bold" style="color:#ef4444;">{% if row.direction == 'out' %}{{ row.quantity_out }}{% else %}—{% endif %}</td>
@@ -160,6 +166,14 @@
                     </tbody>
                 </table>
             </div>
+            {% if report.pager.has_other_pages %}
+            <nav class="rpt-pager" aria-label="صفحات التقرير">
+                {% if report.pager.has_previous %}<a class="rpt-pager-btn" href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ report.pager.previous_page_number }}"><i class="fas fa-chevron-right"></i> الأحدث</a>{% endif %}
+                <span>صفحة {{ report.pager.number }} من {{ report.pager.paginator.num_pages }}</span>
+                {% if report.pager.has_next %}<a class="rpt-pager-btn" href="?{% if page_query %}{{ page_query }}&amp;{% endif %}page={{ report.pager.next_page_number }}">الأقدم <i class="fas fa-chevron-left"></i></a>{% endif %}
+            </nav>
+            <p class="rpt-pager-note">الطباعة لهذه الصفحة فقط. التقرير كاملاً من «حفظ PDF» أو «تصدير».</p>
+            {% endif %}
             {% else %}
             <div class="rpt-empty">
                 <i class="fas fa-arrows-up-down"></i>
@@ -185,9 +199,16 @@ const ITEMS_DATA = [
         if (!list.length) {
             dropdown.innerHTML = '<div class="cx-searchable-no-results">لا توجد نتائج</div>';
         } else {
-            dropdown.innerHTML = list.map(i =>
-                `<div class="cx-searchable-option" data-id="${i.id}">${i.name}</div>`
-            ).join('');
+            // أول 50 نتيجة فقط: رسم كل الأصناف مع كل حرف كان يبطئ البحث
+            dropdown.innerHTML = '';
+            list.slice(0, 50).forEach(i => {
+                const option = document.createElement('div');
+                option.className = 'cx-searchable-option';
+                option.dataset.id = i.id;
+                option.textContent = i.name;
+                dropdown.appendChild(option);
+            });
+            if (list.length > 50) dropdown.insertAdjacentHTML('beforeend', '<div class="cx-searchable-no-results">اكتب جزءاً من الاسم لعرض بقية المنتجات</div>');
         }
         dropdown.querySelectorAll('.cx-searchable-option').forEach(el => {
             el.addEventListener('mousedown', function (e) {

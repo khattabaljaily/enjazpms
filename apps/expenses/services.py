@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django.db import transaction
 
+from apps.core.locking import lock_status
 from apps.treasury.services import post_treasury_disbursement, post_treasury_movement
 from apps.bank_accounts.services import post_bank_account_disbursement, post_bank_account_movement
 
@@ -45,6 +46,7 @@ def confirm_expense(expense, user=None):
     Confirm an expense.
     Cash payments deduct from the linked treasury; bank payments deduct from the linked bank account.
     """
+    lock_status(expense)
     if expense.status != expense.STATUS_DRAFT:
         raise ValueError('المصروف ليس في حالة مسودة.')
     validate_expense_account(expense)
@@ -90,6 +92,7 @@ def cancel_expense(expense, user=None):
     """
     Cancel a confirmed expense: reverse the treasury or bank account movement.
     """
+    lock_status(expense)
     if expense.status not in (expense.STATUS_DRAFT, expense.STATUS_CONFIRMED):
         raise ValueError('لا يمكن إلغاء مصروف بهذه الحالة.')
 

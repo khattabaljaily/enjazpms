@@ -1057,7 +1057,11 @@ def stocks_item_movement_report(request):
     end_date = _parse_date(request.GET.get('end_date')) or timezone.localdate()
 
     generator = StocksReportGenerator(tenant, start_date, end_date, branch=branch, central=central)
-    report = generator.get_item_movement_report(item_id=item_id, stock_id=stock_id)
+    from apps.core.pdf import PAGE_PARAM
+    page = None if request.GET.get(PAGE_PARAM) else request.GET.get('page', 1)
+    report = generator.get_item_movement_report(item_id=item_id, stock_id=stock_id, page=page)
+    page_query = request.GET.copy()
+    page_query.pop('page', None)
 
     selected_item_name = ''
     if item_id:
@@ -1067,6 +1071,7 @@ def stocks_item_movement_report(request):
 
     return render(request, 'stocks/reports/item_movement.html', {
         'report': report,
+        'page_query': page_query.urlencode(),
         'start_date': start_date,
         'end_date': end_date,
         'selected_item_id': item_id,

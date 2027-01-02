@@ -780,6 +780,11 @@ class StockMovement(TenantMixin):
             models.Index(fields=['reference_type', 'reference_id']),
         ]
 
+    @property
+    def reversal_label(self):
+        """تعديل الفاتورة يعيد كميتها ثم يخرج الجديدة: يظهر «تعديل» لا «إلغاء»."""
+        return 'تعديل' if (self.notes or '').startswith('تعديل') else 'إلغاء'
+
     def __str__(self):
         sign = '+' if self.direction == 'in' else '−'
         return f"{self.item.name} @ {self.stock.name} {sign}{self.quantity}"

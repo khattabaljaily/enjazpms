@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
+from apps.core.locking import lock_status
 from apps.sales.models import StockMovement
 from apps.stocks.models import StockQuantity
 from apps.treasury.services import post_treasury_disbursement, post_treasury_receipt
@@ -495,6 +496,7 @@ def _deduct_stock(tenant, stock, item, qty, unit_cost, reference_type, reference
 
 @transaction.atomic
 def confirm_purchase_invoice(invoice: PurchaseInvoice, user, reapply_stock=True) -> PurchaseInvoice:
+    lock_status(invoice)
     if invoice.status != 'draft':
         raise ValueError(f"لا يمكن تأكيد أمر شراء بحالة «{invoice.get_status_display()}»." )
 
@@ -705,6 +707,7 @@ def confirm_purchase_invoice(invoice: PurchaseInvoice, user, reapply_stock=True)
 
 @transaction.atomic
 def cancel_purchase_invoice(invoice: PurchaseInvoice, user, reason='') -> PurchaseInvoice:
+    lock_status(invoice)
     if invoice.status != 'confirmed':
         raise ValueError('يمكن إلغاء أوامر الشراء المؤكدة فقط. لا يمكن إلغاء أمر عليه مرتجعات.')
 
@@ -726,6 +729,7 @@ def cancel_purchase_invoice(invoice: PurchaseInvoice, user, reason='') -> Purcha
 
 @transaction.atomic
 def confirm_purchase_return(purchase_return: PurchaseReturn, user) -> PurchaseReturn:
+    lock_status(purchase_return)
     if purchase_return.status != 'draft':
         raise ValueError(f"لا يمكن تأكيد مرتجع بحالة «{purchase_return.get_status_display()}».")
 
@@ -849,6 +853,7 @@ def confirm_purchase_return(purchase_return: PurchaseReturn, user) -> PurchaseRe
 
 @transaction.atomic
 def cancel_purchase_return(purchase_return: PurchaseReturn, user) -> PurchaseReturn:
+    lock_status(purchase_return)
     if purchase_return.status != 'confirmed':
         raise ValueError('يمكن إلغاء المرتجع المؤكد فقط.')
 
@@ -938,6 +943,7 @@ def cancel_purchase_return(purchase_return: PurchaseReturn, user) -> PurchaseRet
 
 @transaction.atomic
 def edit_confirmed_purchase_invoice(invoice: PurchaseInvoice, header_data: dict, lines_data: list, user) -> PurchaseInvoice:
+    lock_status(invoice)
     if invoice.status != 'confirmed':
         raise ValueError('تعديل هذا الأمر مسموح للحالة المؤكدة فقط.')
 

@@ -2,6 +2,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
+from apps.core.locking import lock_status
 from apps.sales.models import StockMovement
 from .models import StockQuantity, StockTransfer, StockTransferLine, Stocktake, StocktakeLine, ManufacturingOrder
 
@@ -31,6 +32,7 @@ def confirm_stock_transfer(transfer):
     Deduct qty from from_stock and add to to_stock.
     Creates paired transfer_out / transfer_in StockMovement records.
     """
+    lock_status(transfer)
     if transfer.status != 'draft':
         raise ValueError('يمكن تأكيد المسودات فقط')
     if transfer.from_stock.is_central or transfer.to_stock.is_central:
@@ -90,6 +92,7 @@ def confirm_stock_transfer(transfer):
 @transaction.atomic
 def cancel_stock_transfer(transfer):
     """Reverse a confirmed transfer by swapping stock quantities back."""
+    lock_status(transfer)
     if transfer.status != 'confirmed':
         raise ValueError('يمكن إلغاء المؤكدات فقط')
 
@@ -155,6 +158,7 @@ def confirm_stocktake(stocktake):
     - negative diff → adjustment_out
     Skips items with zero difference.
     """
+    lock_status(stocktake)
     if stocktake.status != 'draft':
         raise ValueError('يمكن تأكيد المسودات فقط')
 
@@ -214,6 +218,7 @@ def confirm_stock_destruction(destruction, user):
     في apps/stocks/models.py — الكمية المتبقية بالدفعة غير مضمونة الدقة
     لأنها لا تُنقَص عند البيع)، ويسجّل StockMovement لكل بند.
     """
+    lock_status(destruction)
     if destruction.status != 'draft':
         raise ValueError('يمكن تأكيد المسودات فقط')
 
@@ -251,7 +256,9 @@ def confirm_stock_destruction(destruction, user):
     destruction.save(update_fields=['status', 'confirmed_by', 'confirmed_at', 'updated_at'])
 
 
+@transaction.atomic
 def cancel_stock_destruction(destruction):
+    lock_status(destruction)
     if destruction.status == 'confirmed':
         raise ValueError('لا يمكن إلغاء سجل إتلاف مؤكد')
     destruction.status = 'cancelled'
@@ -264,6 +271,7 @@ def cancel_stock_destruction(destruction):
 
 @transaction.atomic
 def confirm_manufacturing_order(order):
+    lock_status(order)
     if order.status != 'draft':
         raise ValueError('الأمر ليس في حالة مسودة')
     # المراجع الثاني (B4): كمية سالبة كانت تزيد المكوّنات وتنقص المنتج النهائي
@@ -333,6 +341,7 @@ def confirm_manufacturing_order(order):
 
 @transaction.atomic
 def cancel_manufacturing_order(order):
+    lock_status(order)
     if order.status != 'confirmed':
         raise ValueError('لا يمكن إلغاء أمر غير مؤكد')
 

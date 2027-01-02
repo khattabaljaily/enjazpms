@@ -35,6 +35,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
+from apps.core.locking import lock_status
 from apps.stocks.models import StockQuantity
 from apps.treasury.models import TreasuryMovement
 from apps.treasury.services import post_treasury_disbursement, post_treasury_receipt
@@ -306,9 +307,10 @@ def _apply_customer_ledger(tenant, customer, amount, entry_type,
     return entry
 
 
-def _reverse_stock_movements(tenant, invoice):
+def _reverse_stock_movements(tenant, invoice, reason='إلغاء'):
     """
-    يعكس كل حركات sale_out المرتبطة بالفاتورة:
+    يعيد إلى المخزون صافي ما أخرجته الفاتورة فعلاً لكل (مخزن، صنف)، لا كل حركات البيع: ما عُكس في تعديل سابق لا
+    يُعكس ثانية (كان التعديل الثاني يزيد الكمية بقدر المبيع كل مرة — عميل 2027-01-02):
       - يُعيد الكمية إلى StockQuantity
       - يُسجّل حركة عكسية (is_reversal=True) بدلاً من الحذف
       - يُعيد كل تخصيصات الدفعات (FEFO) القائمة لسطور الفاتورة إلى دفعاتها
@@ -321,17 +323,25 @@ def _reverse_stock_movements(tenant, invoice):
     for line in invoice.lines.select_related('item'):
         reverse_all_for_line(line)
 
-    movements = StockMovement.objects.filter(
-        tenant=tenant,
-        reference_type='sale_invoice',
-        reference_id=invoice.id,
-        movement_type='sale_out',
-        is_reversal=False,
-    ).select_related('item', 'stock')
+    # القفل أولاً: تعديلان أو إلغاءان متزامنان لا يعكسان الحركة نفسها مرتين
+    SaleInvoice.objects.select_for_update().filter(pk=invoice.pk).values_list('pk', flat=True).first()
 
+    movements = StockMovement.objects.filter(
+        tenant=tenant, reference_type='sale_invoice', reference_id=invoice.id,
+    ).select_related('item', 'stock').order_by('id')
+    out, source = {}, {}
     for mv in movements:
+        key = (mv.stock_id, mv.item_id)
+        out[key] = out.get(key, Decimal('0')) + (mv.quantity if mv.direction == 'out' else -mv.quantity)
+        if mv.movement_type == 'sale_out':
+            source[key] = mv
+
+    for key, mv in source.items():
+        quantity = out[key]
+        if quantity <= 0:
+            continue
         sq = _get_stock_qty(tenant, mv.stock, mv.item)
-        sq.quantity += mv.quantity
+        sq.quantity += quantity
         sq.save(update_fields=['quantity', 'updated_at'])
         StockMovement.objects.create(
             tenant=tenant,
@@ -339,13 +349,13 @@ def _reverse_stock_movements(tenant, invoice):
             stock=mv.stock,
             movement_type='adjustment_in',
             direction='in',
-            quantity=mv.quantity,
+            quantity=quantity,
             unit_cost=mv.unit_cost,
             balance_after=sq.quantity,
             reference_type=mv.reference_type,
             reference_id=mv.reference_id,
             movement_date=timezone.localdate(),
-            notes=f'إلغاء فاتورة بيع: {mv.notes}' if mv.notes else 'إلغاء فاتورة بيع',
+            notes=f'{reason} فاتورة بيع: {mv.notes}' if mv.notes else f'{reason} فاتورة بيع',
             is_reversal=True,
         )
 
@@ -517,6 +527,7 @@ def confirm_sale_invoice(invoice: SaleInvoice, user) -> SaleInvoice:
                     + CustomerLedger(invoice, +remaining) إذا وُجد
       4. تحديث الحالة إلى confirmed
     """
+    lock_status(invoice)
     if invoice.status != 'draft':
         raise ValueError(
             f"لا يمكن تأكيد فاتورة بحالة «{invoice.get_status_display()}»."
@@ -724,6 +735,7 @@ def deliver_sale_invoice(invoice: SaleInvoice, user) -> SaleInvoice:
       2. لكل بند: خصم الكمية الفعلية + تحرير الحجز + تسجيل StockMovement
       3. تحديث الحالة إلى confirmed + تسجيل delivered_at/by
     """
+    lock_status(invoice)
     if invoice.status != 'pending_delivery':
         raise ValueError(
             f"لا يمكن تسليم فاتورة بحالة «{invoice.get_status_display()}»."
@@ -789,6 +801,7 @@ def cancel_sale_invoice(invoice: SaleInvoice, user, reason: str = '') -> SaleInv
       4. حذف قيود CustomerLedger المرتبطة
       5. تحديث الحالة إلى cancelled
     """
+    lock_status(invoice)
     if invoice.status not in ('confirmed', 'pending_delivery'):
         raise ValueError(
             f"لا يمكن إلغاء فاتورة بحالة «{invoice.get_status_display()}»."
@@ -878,6 +891,7 @@ def edit_confirmed_invoice(invoice: SaleInvoice, header_data: dict,
       - تغيير السعر   → يُعدِّل قيد الآجل
       - تغيير طريقة الدفع → يُعدِّل كامل الجانب المالي
     """
+    lock_status(invoice)
     if invoice.status != 'confirmed':
         raise ValueError(
             f"لا يمكن تعديل فاتورة بحالة «{invoice.get_status_display()}»."
@@ -901,7 +915,7 @@ def edit_confirmed_invoice(invoice: SaleInvoice, header_data: dict,
     discard_draft_claim(invoice)
 
     # ── الخطوة 1: عكس كل التأثيرات ─────────────────────
-    _reverse_stock_movements(tenant, invoice)
+    _reverse_stock_movements(tenant, invoice, 'تعديل')
     _reverse_payments(tenant, invoice)
     _reverse_customer_ledger(tenant, 'sale_invoice', invoice.id)
     if invoice.agent_id:
@@ -983,8 +997,6 @@ def edit_confirmed_invoice(invoice: SaleInvoice, header_data: dict,
 #   CONFIRM SALE RETURN  (تأكيد المرتجع)
 # ─────────────────────────────────────────────
 
-@transaction.atomic
-
 def net_unit_refund(inv_line, invoice):
     """
     صافي ما دُفع عن وحدة واحدة من بند الفاتورة (المراجع الثاني B6): بعد خصم البند وحصته من خصم الفاتورة، مع ضريبته.
@@ -999,6 +1011,7 @@ def net_unit_refund(inv_line, invoice):
     return max(line_net, Decimal('0')) / qty
 
 
+@transaction.atomic
 def confirm_sale_return(sale_return: SaleReturn, user) -> SaleReturn:
     """
     تأكيد مرتجع مبيعات.
@@ -1017,6 +1030,7 @@ def confirm_sale_return(sale_return: SaleReturn, user) -> SaleReturn:
       4. تحديث حالة الفاتورة (returned / partially_returned)
       5. تحديث حالة المرتجع إلى confirmed
     """
+    lock_status(sale_return)
     if sale_return.status != 'draft':
         raise ValueError(
             f"لا يمكن تأكيد مرتجع بحالة «{sale_return.get_status_display()}»."
@@ -1170,6 +1184,7 @@ def cancel_sale_return(sale_return: SaleReturn, user) -> SaleReturn:
       4. إعادة حالة الفاتورة إلى confirmed
       5. تحديث حالة المرتجع إلى cancelled
     """
+    lock_status(sale_return)
     if sale_return.status != 'confirmed':
         raise ValueError(
             f"لا يمكن إلغاء مرتجع بحالة «{sale_return.get_status_display()}»."

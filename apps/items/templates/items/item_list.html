@@ -94,12 +94,15 @@
 /* ── Ledger modal: restore real table layout on mobile ─── */
 @media (max-width: 768px) {
   .cx-ledger-dialog .cx-table-wrap { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
-  .cx-ledger-dialog .cx-table { display: table !important; min-width: 640px !important; }
+  .cx-ledger-dialog .cx-table { display: table !important; min-width: 0 !important; }
+  .cx-ledger-dialog .cx-table :is(th, td) { padding-inline: .3rem !important; }
+  .cx-ledger-dialog .cx-view-body { padding-inline: .6rem !important; }
+  .cx-ledger-dialog .cx-table :is(th, td):is(:nth-child(2), :nth-child(4)):not([colspan]) { display: none !important; } /* المخزن تحت التاريخ، والمرجع في الملاحظة */
   .cx-ledger-dialog .cx-table thead { display: table-header-group !important; }
   .cx-ledger-dialog .cx-table tbody { display: table-row-group !important; flex-direction: unset !important; gap: 0 !important; }
   .cx-ledger-dialog .cx-table tbody tr { display: table-row !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; overflow: visible !important; }
   .cx-ledger-dialog .cx-table tbody tr::before { display: none !important; }
-  .cx-ledger-dialog .cx-table tbody td { display: table-cell !important; padding: .5rem .7rem !important; border-bottom: 1px solid var(--border-light, #e5e7eb) !important; font-size: .8rem !important; }
+  .cx-ledger-dialog .cx-table tbody td { display: table-cell !important; padding: .5rem .3rem !important; border-bottom: 1px solid var(--border-light, #e5e7eb) !important; font-size: .8rem !important; }
 }
 
 /* ── Alternatives: searchable multi-select ───────────────── */
@@ -1949,10 +1952,10 @@
                     const refLabel = refLabels[m.reference_type] || m.reference_type || '—';
                     const dirLabel = isIn ? 'دخول' : 'خروج';
                     const reversalBadge = m.is_reversal
-                        ? `<span style="background:rgba(100,116,139,.12);color:#64748b;font-size:.68rem;border-radius:5px;padding:.15rem .35rem;margin-right:.25rem;">↺ إلغاء</span>`
+                        ? `<span style="background:rgba(100,116,139,.22);color:var(--text-primary);font-size:.72rem;border-radius:5px;padding:.15rem .35rem;margin-right:.25rem;white-space:nowrap;">↺ ${m.reversal_label === 'تعديل' ? 'تعديل' : 'إلغاء'}</span>`
                         : '';
-                    return `<tr${m.is_reversal ? ' style="opacity:.75;"' : ''}>
-                        <td>${m.movement_date || '—'}</td>
+                    return `<tr>
+                        <td style="white-space:nowrap;">${m.movement_date || '—'}<small class="d-md-none d-block text-muted" style="white-space:normal;">${m.stock || ''}</small></td>
                         <td>${m.stock || '—'}</td>
                         <td>
                             <span style="background:${isIn ? 'rgba(17,153,142,.12)' : 'rgba(239,68,68,.12)'};color:${isIn ? '#11998e' : '#ef4444'};font-size:.72rem;border-radius:6px;padding:.2rem .5rem;">${dirLabel}</span>
